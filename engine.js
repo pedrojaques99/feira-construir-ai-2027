@@ -138,7 +138,7 @@ function layout(P,G,snapX,snapY){
     const ix=x+bd, iy=y+bd, iw=fw-2*bd, ih=fh-2*bd;
     it.push(FOTO_FRAME
       ? fotoCover(FOTO_FRAME,ix,iy,iw,ih,P.frameZoom,P.frameFx,P.frameFy,P.frameTrat)
-      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.mata}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
+      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.floresta}" stroke="${C.oliva}" stroke-width="${f2(s*.003)}" stroke-dasharray="${f2(s*.012)} ${f2(s*.008)}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
     grupo('frame', it, [{x, y, w:fw, h:fh, opaco:true}]);
   }
   // logo

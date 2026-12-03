@@ -19,17 +19,17 @@ let ok = 0, total = 0
 const confere = (nome, cond) => { total++; if (cond) ok++; console.log(`${cond ? '✓' : '✗'} ${nome}`) }
 const svg = () => pg.$eval('#stage', s => s.innerHTML)
 
-await pg.click('button[role=tab]:has-text("Foto")')
-confere('aba Foto abre com zona de soltar', await pg.isVisible('.fz:has-text("Solte a foto aqui")'))
+await pg.click('.vt button[title="Foto de fundo"]')
+confere('aba Foto de fundo (barra vertical) abre com zona de soltar', await pg.isVisible('.fz:has-text("Solte a foto aqui")'))
 
 // 1. foto de fundo pelo seletor
-const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.fz')])
+const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.grp:not([hidden]) .fz')])
 await fc.setFiles(FOTO_A); await pg.waitForFunction(() => document.querySelector('#stage #foto-fundo image'))
 confere('foto de fundo entra atrás do pattern', /<g id="foto-fundo">[\s\S]*<g id="fundo-gerado">/.test(await svg()))
 confere('foto de fundo usa blob no palco', (await svg()).includes('href="blob:'))
 
 // 2. tratamento e zoom
-await pg.click('.seg button:has-text("Verde")'); await pg.waitForTimeout(150)
+await pg.click('.grp:not([hidden]) .seg button[aria-label="Verde"]'); await pg.waitForTimeout(150)
 confere('duotone verde aplicado', /filter="url\(#m\d+_verde\)"/.test(await svg()))
 await pg.evaluate(() => { P.fundoZoom = 2; sync(); draw() }); await pg.waitForTimeout(150)
 const w2 = await pg.$eval('#foto-fundo image', i => +i.getAttribute('width'))
@@ -38,12 +38,12 @@ const w1 = await pg.$eval('#foto-fundo image', i => +i.getAttribute('width'))
 confere('zoom 2× dobra a foto', Math.abs(w2 / w1 - 2) < .01)
 
 // 3. foco pela miniatura
-const z = await pg.$('.fz.tem'), r = await z.boundingBox()
+const z = await pg.$('.grp:not([hidden]) .fz.tem'), r = await z.boundingBox()
 await pg.mouse.click(r.x + 4, r.y + r.height / 2)
 confere('clique na miniatura move o foco para a esquerda', await pg.evaluate(() => P.fundoFx < .2))
 
 // 4. frame: ligar, soltar foto (DataTransfer) e conferir reserva
-await pg.click('.grp:has-text("Frame com foto") .seg button:has-text("On")')
+await pg.click('.vt button[title="Frame com foto"]'); await pg.click('.grp:not([hidden]) .seg button:has-text("On")')
 confere('frame liga com placeholder FOTO', !!(await pg.waitForSelector('#stage [data-el="frame"]', { timeout: 3000 }).catch(() => null)))
 const bytes = [...readFileSync(FOTO_B)]
 await pg.evaluate(async bs => {
