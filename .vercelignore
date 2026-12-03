@@ -1,0 +1,16 @@
+# só o que a máquina precisa no ar (estático)
+salvos
+design-shots
+desktop.ini
+**/desktop.ini
+servidor.py
+abrir-maquina.bat
+build-logos.py
+LEIA-ME.md
+.env
+.env.*
+.vercel
+.gitignore
+teste-toque.mjs
+AUDIT-MOBILE.md
+PLANO-KIT-2027.md

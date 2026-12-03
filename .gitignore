@@ -1,0 +1,5 @@
+.vercel
+.env*
+desktop.ini
+**/desktop.ini
+node_modules

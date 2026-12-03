@@ -1,0 +1,121 @@
+# Máquina Procedural · Feira Construir Aí 2027
+
+Gera fundos e layouts para os materiais da feira com o conceito e a paleta 2027 (Figma `q8rmZxMxgGJphX7zMzEOdc`, nós 115-637 e 115-638).
+
+## Abrir
+Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome. Precisa de internet para a fonte Barlow e os ícones (Lucide via CDN). O motor fica em `engine.js` e a interface em `index.html`.
+
+## Geradores
+| Modo | De onde vem | O que gera |
+|---|---|---|
+| **Brotos** | banner de barras verticais (Figma 111:6911) | A gramática exata do banner. São hastes alternando duas cores (lima #ADB850 e folha #53792B no par original), cada uma com 4 camadas translúcidas: a original, uma deslocada meia coluna, essa mesma deslocada para baixo e uma cheia mais abaixo, com o degradê invertido. As faixas claras nascem da sobreposição. Cada haste cresce até encostar no texto ou no logo. |
+| **Mosaico** | referência com grid e colunas de letras | Grid de blocos nas cores da paleta, presos às bordas e à foto, com pilhas de letras C-O-N-S-T-R-U-I-R e uma área para foto (upload). |
+| **Híbrido** | Brotos + Mosaico | As hastes crescem alinhadas à grade do mosaico e, acima da ponta, se desfazem em blocos soltos que rareiam com a distância. As pilhas de letras ocupam o céu vazio. |
+| **Copa** | Híbrido + Ramos | Uma árvore grande na grade de células, inspirada na coluna-árvore: as nervuras sobem pelo fuste, abrem em taça e sustentam uma cúpula de folhas em blocos. Fica onde cabe inteira, passa por trás do que é opaco (blocos, ícones, faixas) e protege logo e texto solto, perto dos quais as folhas rareiam. Se o logo fecha o caminho do fuste, a copa brota rente ao chão. **Célula:** a forma pode ser Quadrado, Vertical, Horizontal ou Misto (padrão: fuste e galhos em ripas verticais, folhas em ripas que alternam de direção por região), para fugir do cubo da edição 2025. As ripas juntam células vizinhas do mesmo tipo, com comprimento (2 a 10 células) e vão ajustáveis. Cada célula ou ripa leva o degradê linear das barras da marca: a cor no alto, clareando para baixo. O slider **brilho** dosa o degradê. Controles da árvore: tamanho (0,3× a 1,8×), tamanho da célula (0,4× a 3×), posição (Auto ou Manual, com horizontal e altura da copa), bosque (0 = uma árvore), abertura, galhos, anéis, folhagem, blocos soltos e alcance. **Animações:** Vento, Crescer, Respirar, Seiva, Folhas (caindo), Montar e Giro. Na velocidade padrão (0,60×) todas, menos o Giro, fecham o laço em 8 s, a duração do vídeo. |
+| **Biofilia** | ramos (colonização de espaço) | Ramos que nascem das bordas e se ramificam até preencher o espaço livre, com a mesma lógica de composição do Híbrido. Atratores distribuídos por amostragem de Poisson ocupam o vazio por igual. As origens são escolhidas pelo espaço que alcançam, com a base pesando mais. Os ramos contornam texto e logo e engrossam do galho para o tronco. As pontas viram folhas-célula na grade, que giram como no Híbrido, e há clareiras reservadas para as pilhas de letras. Na animação, a planta cresce ao vivo e balança mais nas pontas. |
+
+**Layout** (vale nos dois modos): título com `/` para quebrar linha, em blocos em degrau (como na referência) ou texto solto. Tem linha de apoio e logo bicolor (vertical, horizontal ou ícone), com as cores ajustadas ao fundo. Os blocos de texto se encaixam na grade do gerador. O título reduz sozinho quando não cabe na largura.
+
+## Formatos
+Digitais em px: post, feed, story, tela, banner web, LinkedIn, e-mail.
+Impressos em mm, com sangria: A4, A3, cartaz 50×70, credencial, totem 1×2 m, backdrop 3×2 m, testeira 5×1 m. Também aceita tamanho personalizado.
+A linha lilás tracejada na tela marca o corte. Ela não sai no arquivo exportado.
+
+## Abrir e salvos
+`abrir-maquina.bat` sobe o `servidor.py`, que serve a máquina e grava os salvos em `salvos/*.json`. Como a pasta está no Drive, o time inteiro vê os mesmos salvos. Remover um salvo pela máquina só move o arquivo para `salvos/.lixeira/`. Se a máquina for aberta sem o servidor, os salvos ficam apenas no navegador.
+- **+ Layout** guarda a peça inteira: formato, textos, posições e logo.
+- **+ Estilo** guarda só o visual: gerador, cores, bloco e logo. Ao aplicar um estilo, o texto e o formato atuais continuam como estão.
+
+## Animação
+**Animar** (tecla `A`) funciona nos três modos:
+- **Hastes** (Brotos e Híbrido): a onda de alturas desliza. A velocidade fica em "velocidade da onda".
+- **Células que giram** (Mosaico e Híbrido): cada bloco é um cubinho em falso 3D. A face da frente encolhe e escurece enquanto a vizinha entra, e ao fim do giro o bloco mostra a próxima cor da paleta. O padrão **Cubo** (padrão da máquina) gira faixas inteiras, como num cubo mágico. Linhas giram na horizontal e colunas na vertical, e a intensidade define quantas faixas giram por vez. A chave **Letras** (Off/On) liga ou desliga as pilhas de letras no Híbrido e no Mosaico. Os padrões Onda (diagonal), Centro e Aleatório giram célula por célula, em qualquer das quatro direções. Também dá para controlar quantos giros acontecem por segundo.
+
+Ao pausar, o quadro atual vira o estado da peça e é ele que sai no SVG ou PNG. No menu Exportar, **Vídeo animado** grava 8 s em WebM.
+
+Tudo é recortado no quadro: no SVG exportado nada passa da prancheta.
+
+## Na peça
+- **Arrastar:** move o título, a linha de apoio, o logo e os textos livres. As setas empurram o item selecionado (Shift = passo maior).
+- **Duplo clique no vazio:** cria um texto livre ali. Duplo clique num texto edita. Enter confirma, Shift+Enter quebra a linha, Esc cancela.
+- **Clique num item:** abre uma barra com as ações dele. No logo, a barra traz as variações (Principal horizontal, Compacta, Ícone) e as cores. Os cantos da seleção mudam a escala a partir do canto oposto.
+- **Com um item selecionado:** `+`/`-` mudam o tamanho, Delete apaga e Enter edita.
+
+## Docks
+Os botões no canto de cada dock recolhem os painéis, e a peça ocupa o espaço que sobra. Atalhos: `[` recolhe a esquerda, `]` recolhe a direita e `\` recolhe os dois. O estado fica guardado no navegador.
+
+## Kit 2027 (`kit.html`)
+
+`kit.html` é a prancha com as peças principais da feira:
+- **Social:** save the date (feed e story), avatar, 6 destaques.
+- **Capas:** LinkedIn, Facebook, YouTube, Meet e header de e-mail.
+- **Mídia externa:** outdoor 9×3 e painel digital.
+- **Evento:** banner roll-up e telão.
+- **Crachás:** 8 categorias, mais o cordão.
+
+Cada peça sai em três temas, Híbrido, Copa e Ramos, ou nos três lado a lado. Cada uma exporta SVG, PNG ou "copiar para o Figma", e **Baixar kit** gera um .zip com todos os SVGs.
+
+Cada peça tem dois botões próprios:
+- **Dado:** sorteia outra versão só daquela peça. Com o botão direito, ela volta ao original.
+- **Editar:** abre um painel com o preview grande, o tema, os controles do fundo, as cores, Sortear, Original e PNG.
+
+Os ajustes ficam guardados por peça e por tema, neste navegador. O logo e os textos mudam de cor sozinhos quando o fundo é claro.
+
+A arquitetura de informação vem das peças de 2026: logo, edição, data, local, prova, patrocínio e chamada. Os modelos ficam em `pecas.js`. Os dados da feira (`FEIRA`) estão no topo do arquivo, e trocar ali muda o kit inteiro.
+
+Patrocinadores e números de 2027 que ainda não existem aparecem como `[logo]`. O plano está em `PLANO-KIT-2027.md`.
+
+## No celular
+
+Até 900 px de largura, a peça fica fixa em cima e os ajustes ficam numa folha embaixo:
+- Na folha, toque na alça para alternar entre meia e cheia, ou arraste para escolher a altura. Na folha cheia a peça continua visível.
+- As abas são Fundo, Texto, Logo e Formatos. Os salvos ficam em Formatos.
+- Na peça:
+  - Toque seleciona.
+  - Arrastar move.
+  - Pinça com dois dedos muda o tamanho do item selecionado.
+  - Duplo toque escreve um texto novo.
+- No slider, arrastar ajusta e o duplo toque digita o valor.
+- Em Exportar, **Compartilhar imagem** abre a folha do sistema (Fotos, WhatsApp, Drive). O vídeo sai em MP4 no iPhone.
+- Com o celular deitado, os ajustes viram um painel lateral.
+- Detalhes em `AUDIT-MOBILE.md`.
+
+## No ar
+https://construir-ai-2027-maquina.vercel.app (projeto `construir-ai-2027-maquina`, time visants-projects). Na versão online os salvos ficam só no navegador de cada pessoa, porque o `servidor.py` roda apenas localmente.
+
+## Ações rápidas
+Na barra de baixo, **Figma** copia o SVG para colar direto no Figma e **PNG** copia a imagem (até 4000 px) para colar em qualquer lugar.
+
+## Atalhos
+- `Espaço`: nova semente (mantém os parâmetros)
+- `R`: aleatório (sorteia gerador e layout em faixas seguras para a marca; mantém texto, formato e foto). O dado em cada grupo sorteia só aquele grupo.
+- `Ctrl+Z` / `Ctrl+Shift+Z`: desfazer / refazer
+- `V`: grade com 12 variações. `Esc` fecha.
+
+A URL guarda todos os parâmetros, incluindo posições e textos livres. **Link desta versão** reabre exatamente o mesmo layout. A foto não vai junto no link.
+
+## Exportar
+- **SVG (vetor)**: sai na medida real (mm ou px). O texto fica como texto em Barlow, então a fonte precisa estar instalada para abrir no Illustrator. Antes de mandar para a gráfica, converta o texto em contornos.
+- **PNG**: digital em 1×, 2× ou 3×. Impresso em 72, 150 ou 300 dpi, com a fonte embutida. Peças muito grandes, como o backdrop a 300 dpi, são reduzidas ao limite do navegador (~16 mil px). Para essas, use o SVG.
+- **Copiar SVG → Figma**: cola direto no Figma, já em camadas (`fundo-gerado` e `layout`).
+
+## Teste de fidelidade
+`teste-fidelidade.html` redesenha o banner do Figma (nó 111:6911) com o motor, usando as alturas, posições e ordem medidas, e compara pixel a pixel com `assets/ref-banner-figma.svg`. Ele precisa mostrar **"Gramática fiel ao Figma"**, com erro abaixo de 2/255 (hoje 0,72). Rode depois de qualquer mudança no gerador Brotos.
+
+O que o banner ensinou e o gerador reproduz:
+- as hastes lima ficam por baixo e as de folha por cima;
+- as pontas caem em poucos níveis, e as repetições formam os blocos de 3 faixas;
+- as hastes lima ficam na faixa do meio e as de folha vão aos extremos.
+
+## Trocar logos
+Exporte o componente-mestre do Figma em SVG para `assets/` (`logo-vertical.svg`, `logo-horizontal.svg`, `icone.svg`) e rode:
+
+```
+python build-logos.py
+```
+
+O script tira a moldura do componente e mapeia as cores. A palavra (#F2EAD7) vira a cor A e o contorno/símbolo (#D4490C) vira a cor B. A máquina recolore as duas com a paleta 2027.
+
+## Paleta
+Verde Mata #1E3320 · Verde Floresta #2C4A2C · Verde Oliva #879760 · Verde Pistache #C9CE9C · Sálvia Claro #D4DCCC · Lavanda #CDB4E8 · Areia de Restinga #F1EEE6.
+Os tons intermediários das barras (musgo, folha, oliva-sol, lima) foram amostrados do banner-conceito.
