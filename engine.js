@@ -67,23 +67,10 @@ const DEFAULT = {
   vento:.5, ramos:.5,
   arvores:0, abertura:.7, galhos:.6, aneis:.7, folhagem:.82,   // copa (árvores 0 = uma árvore grande)
   animCopa:'vento', celForma:'misto', celComp:4, celVao:.12, arvTam:1, celTam:1, arvPos:'auto', arvX:.55, arvY:.4,                // tamanho e posição da árvore (auto = onde mais cabe)
-  // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
-  fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
-  frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
+  tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   pngEscala:2, dpi:150, tempo:0,
 };
-let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
-/* foto em "cover" com zoom e ponto de foco (fx, fy de 0 a 1); o <svg> aninhado recorta sem clipPath */
-const TRATAMENTOS = {cor:null, pb:['#000000','#FFFFFF'], verde:['#1E3320','#C9CE9C'], lavanda:['#1E3320','#CDB4E8']};
-function fotoCover(F,x,y,w,h,zoom=1,fx=.5,fy=.5,trat='cor'){
-  const iw=F.w||w, ih=F.h||h, k=Math.max(w/iw,h/ih)*Math.max(1,zoom), dw=iw*k, dh=ih*k;
-  const ox=(w-dw)*fx, oy=(h-dh)*fy, fl=TRATAMENTOS[trat]?` filter="url(#${FUID}${trat})"`:'';
-  return `<svg x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}"><image href="${F.href}" x="${f2(ox)}" y="${f2(oy)}" width="${f2(dw)}" height="${f2(dh)}" preserveAspectRatio="none"${fl}/></svg>`;
-}
-function filtrosFoto(){ // duotone: luminância mapeada de uma cor escura a uma clara
-  return Object.entries(TRATAMENTOS).filter(([,v])=>v).map(([n,[a,b]])=>{const A=hex2rgb(a),B=hex2rgb(b),t=i=>`${(A[i]/255).toFixed(3)} ${(B[i]/255).toFixed(3)}`;
-    return `<filter id="${FUID}${n}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${t(0)}"/><feFuncG type="table" tableValues="${t(1)}"/><feFuncB type="table" tableValues="${t(2)}"/></feComponentTransfer></filter>`}).join('');
-}
+let FOTO = null; // dataURL da foto do mosaico (definida a cada render)
 
 /* ───────── Utilidades ───────── */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -123,25 +110,8 @@ function layout(P,G,snapX,snapY){
     rects.forEach(R=>out.reserva.push({x:R.x+dx,y:R.y+dy,w:R.w,h:R.h,opaco:!!R.opaco}));
     return {dx,dy};
   };
-  // frame com foto: bloco na grade, por cima do pattern (reservado e opaco: o fundo desvia)
-  if(P.frame){
-    const prop = {quadrado:1, retrato:5/4, paisagem:2/3, vertical:16/9}[P.frameProp] || 1;
-    let fw = Math.min(box.w-2*m, s*P.tamFrame/Math.sqrt(prop)), fh = fw*prop;
-    if(fh > box.h-2*m){ fh = box.h-2*m; fw = fh/prop; }
-    if(snapX){ fw = Math.max(snapX, Math.round(fw/snapX)*snapX); fh = Math.max(snapY||snapX, Math.round(fh/(snapY||snapX))*(snapY||snapX)); }
-    let x = P.framePos.includes('l') ? box.x+m : P.framePos.includes('r') ? box.x+box.w-m-fw : box.x+(box.w-fw)/2;
-    let y = P.framePos.includes('t') ? box.y+m : P.framePos.includes('b') ? box.y+box.h-m-fh : box.y+(box.h-fh)/2;
-    if(snapX){ x = Math.round(x/snapX)*snapX; y = Math.round(y/(snapY||snapX))*(snapY||snapX); }
-    const bd = C[P.frameBorda] ? s*.012 : 0, it = [];
-    if(bd) it.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(fw)}" height="${f2(fh)}" fill="${C[P.frameBorda]}"/>`);
-    const ix=x+bd, iy=y+bd, iw=fw-2*bd, ih=fh-2*bd;
-    it.push(FOTO_FRAME
-      ? fotoCover(FOTO_FRAME,ix,iy,iw,ih,P.frameZoom,P.frameFx,P.frameFy,P.frameTrat)
-      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.mata}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
-    grupo('frame', it, [{x, y, w:fw, h:fh, opaco:true}]);
-  }
   // logo
-  if(P.logo!=='nenhum'){
+  if(P.logo!=='nenhum' && P.modo!=='abertura'){   // na Abertura o logo é do gerador (surge no centro)
     const L = LOGOS[P.logo], lh = s*P.tamLogo*(P.logo==='logo-horizontal'?.55:1), lw = lh*L.w/L.h;
     const x = P.logoPos.includes('l') ? box.x+m : P.logoPos.includes('r') ? box.x+box.w-m-lw : box.x+(box.w-lw)/2;
     const y = P.logoPos.includes('t') ? box.y+m : P.logoPos.includes('b') ? box.y+box.h-m-lh : box.y+(box.h-lh)/2;
@@ -767,26 +737,94 @@ function mosaico(P,G,r,uid,lay){
   return {defs:defs.join(''), body:out.join('')};
 }
 
+/* ───────── Gerador 6: Abertura — vinheta de 8 s: as hastes entram alternando de cima e de baixo,
+   a faixa central se abre em pixels e o logo surge no meio. Parado (tempo 0), mostra o quadro final. ───────── */
+const ABERTURA_T = {entra:1.6, abre:2.2, abreDur:2, logo:3.6, logoDur:1.4, fim:7.5, laco:8};
+const TONS_AB = {
+  verdes:  {hastes:[C.salvia,'#C9D3C2','#B5C2AE',C.pistache,C.lima,C.olivaSol,C.oliva,C.folha,C.musgo,'#8E9E89'], quadros:[C.salvia,C.pistache,C.lima,C.oliva,C.folha,C.musgo]},
+  lavanda: {hastes:[mix(C.lavanda,C.areia,.5),C.lavanda,mix(C.lavanda,C.mata,.15),mix(C.lavanda,C.mata,.3),mix(C.lavanda,C.mata,.45),C.salvia,C.pistache], quadros:[mix(C.lavanda,C.areia,.5),C.lavanda,mix(C.lavanda,C.mata,.3),C.pistache,C.areia]},
+  claros:  {hastes:[C.areia,'#E6E3D6',C.salvia,C.pistache,'#E3E6CC',C.lavanda,'#B8BFA8'], quadros:[C.areia,C.pistache,C.salvia,C.lavanda,C.oliva]},
+  escuros: {hastes:[C.mata,C.floresta,C.musgo,'#4E683C',C.folha,C.oliva], quadros:[C.folha,C.oliva,C.floresta,C.pistache]},
+};
+const ABERTURAS = new Map();
+function planoAbertura(P,G,cs,cols,rows){
+  const chave=[P.seed,cols,rows].join('|');
+  if(ABERTURAS.has(chave)) return ABERTURAS.get(chave);
+  const R=rng(P.seed+404), faixas=[], sorte=[], forma=[];
+  for(let c=0;c<cols;c++){                    // cada coluna: faixa contínua de segmentos em degradê que se repete
+    const segs=[]; let len=0;
+    while(len<rows*2){ const n=2+Math.floor(R()*7); segs.push({y:len,n,a:Math.floor(R()*1000),b:Math.floor(R()*1000)}); len+=n; }
+    faixas.push({segs,len,fase:R()*Math.PI*2,vel:.35+R()*.35,dir:c%2?1:-1,amp:1.5+R()*2.5,atraso:R()*.5,base:Math.floor(R()*len)});
+  }
+  for(let i=0;i<cols*rows;i++) sorte.push([R(),R(),Math.floor(R()*1000)]);
+  for(let c=0;c<cols;c++){ const u=(c+.5)/cols*2-1; forma.push(1-.3*u*u+(R()-.5)*.35); }
+  const plano={faixas,sorte,forma};
+  if(ABERTURAS.size>40) ABERTURAS.clear(); ABERTURAS.set(chave,plano); return plano;
+}
+function abertura(P,G,r,uid,lay){
+  const {W,H}=G, T=ABERTURA_T, cols=Math.max(4,Math.round(P.celulas)), cs=W/cols, rows=Math.ceil(H/cs);
+  const {faixas,sorte,forma}=planoAbertura(P,G,cs,cols,rows);
+  const tons=TONS_AB[P.tonsAb]||TONS_AB.verdes, hastes=tons.hastes, quadros=tons.quadros, fundo=FUNDOS[P.fundo]||C.floresta;
+  // tempo da vinheta: 0 (parado) = quadro final; animando, fecha o laço em 8 s na velocidade 1×
+  const t0=P._t||0, t = t0 ? (((t0*(P.velAb??1))%T.laco)+T.laco)%T.laco : T.fim;
+  const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3), easeIO=x=>x<=0?0:x>=1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, c01=x=>Math.max(0,Math.min(1,x));
+  const out=[], defs=[], grads=new Map();
+  const grad=(a,b)=>{ const k=a+b; let id=grads.get(k);
+    if(!id){ id=`${uid}ab${grads.size}`; grads.set(k,id); defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`); }
+    return id; };
+  const fg=cs*.01;
+  // 1. hastes
+  const calma=c01((t-T.logo)/2);
+  faixas.forEach((s,c)=>{
+    const x=c*cs, pe=ease((t-s.atraso*.6)/T.entra), entra=(1-pe)*H*1.1*s.dir;
+    const amp=s.amp*(P.balancoAb??.5)*2*(1-.7*calma), osc=Math.sin(t*s.vel*2.2+s.fase)*amp*cs;
+    let off=(s.base*cs+entra+osc)%(s.len*cs); if(off>0) off-=s.len*cs;
+    for(let k=0; off+k*s.len*cs<H; k++){ const y0=off+k*s.len*cs;
+      for(const g of s.segs){ const y=y0+g.y*cs, hh=g.n*cs; if(y>H||y+hh<0) continue;
+        out.push(`<rect x="${f2(x-fg)}" y="${f2(y-fg)}" width="${f2(cs+fg*2)}" height="${f2(hh+fg*2)}" fill="url(#${grad(hastes[g.a%hastes.length],hastes[g.b%hastes.length])})"/>`); } }
+  });
+  // 2. faixa central que se abre em pixels (cada linha agrupa as células vizinhas da mesma cor)
+  const abre=easeIO((t-T.abre)/T.abreDur);
+  if(abre>0){
+    const cy=H/2/cs, base=rows*(W<H?.2:.32)*(P.faixaAb??1), livre=W<H?2.6:2.4;
+    for(let l=0;l<rows;l++){ let ini=-1, cor=null;
+      const fecha=c=>{ if(cor) out.push(`<rect x="${f2(ini*cs-fg)}" y="${f2(l*cs-fg)}" width="${f2((c-ini)*cs+fg*2)}" height="${f2(cs+fg*2)}" fill="${cor}"/>`); };
+      for(let c=0;c<=cols;c++){ let f=null;
+        if(c<cols){ const meia=base*forma[c]*abre, [j,p,ti]=sorte[c*rows+l], dr=Math.abs(l+.5-cy), d=dr/Math.max(meia,.001)+(j-.5)*.45;
+          if(d<.7){ f=fundo; if(d>.4&&p<.14&&dr>livre) f=quadros[ti%quadros.length]; }
+          else if(d<1.05) f = p<.5||dr<=livre ? fundo : quadros[ti%quadros.length]; }
+        if(f!==cor){ fecha(c); ini=c; cor=f; } }
+    }
+  }
+  // 3. logo surge no centro, subindo um pouco e se revelando de baixo para cima
+  const p=ease((t-T.logo)/T.logoDur), L=LOGOS[P.logo];
+  if(p>0 && L){
+    const k=P.tamLogoAb??1, alto=rows*cs*(W<H?.2:.32)*(P.faixaAb??1)*.75*k, lw=Math.min(W*(W<H?.66:.5)*k, alto*L.w/L.h), lh=lw*L.h/L.w, x=(W-lw)/2, y=(H-lh)/2+(1-p)*cs*1.2;
+    const par=LOGO_CORES[P.logoCor] || (escuro(fundo)?[C.areia,C.pistache]:[C.floresta,C.oliva]);
+    defs.push(`<clipPath id="${uid}abl"><rect x="${f2(x-10)}" y="${f2(y+lh*(1-p)-4)}" width="${f2(lw+20)}" height="${f2(lh*p+8)}"/></clipPath>`);
+    out.push(`<g clip-path="url(#${uid}abl)"${p<1?` opacity="${f2(p)}"`:''}><svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg></g>`);
+  }
+  return {defs:defs.join(''), body:`<g shape-rendering="crispEdges">${out.join('')}</g>`};
+}
+
 /* ───────── Render ───────── */
 let UID = 0;
 function render(P, opts={}){
   if(opts.t!=null) P = {...P, _t:opts.t}; else if(P.tempo) P = {...P, _t:P.tempo};
-  const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`; FUID = uid;
-  FOTO = opts.foto || null; FOTO_FUNDO = opts.fotoFundo || null; FOTO_FRAME = opts.fotoFrame || null;
-  const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa';
+  const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`;
+  FOTO = opts.foto || null;
+  const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa'||P.modo==='abertura';
   const snapX = grade ? G.W/P.celulas : (['baixo','topo','espelho'].includes(P.orient) ? G.W/P.colunas : 0);
   const snapY = grade ? G.W/P.celulas : 0;
   const lay = layout(P,G,snapX,snapY);
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
   const fundo = P.modo==='mosaico' ? FUNDOS[P.fundoM] : FUNDOS[P.fundo];
-  const gen = ({brotos, mosaico, hibrido, bio, copa}[P.modo] || brotos)(P,G,r,uid,lay);
+  const gen = ({brotos, mosaico, hibrido, bio, copa, abertura}[P.modo] || brotos)(P,G,r,uid,lay);
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
-    + `<defs>${gen.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
-    + `<g clip-path="url(#${uid}quadro)">`
-    + (P.fundoFoto && FOTO_FUNDO ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
-    + `<g id="fundo-gerado">${gen.body}</g><g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
+    + `<defs>${gen.defs}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
+    + `<g clip-path="url(#${uid}quadro)"><g id="fundo-gerado">${gen.body}</g><g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
     + (opts.guias && G.b ? `<rect x="${G.b}" y="${G.b}" width="${G.box.w}" height="${G.box.h}" fill="none" stroke="#CDB4E8" stroke-width="${G.s*.002}" stroke-dasharray="${G.s*.01}"/>` : '')
     + `</svg>`;
 }
