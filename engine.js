@@ -66,7 +66,7 @@ const DEFAULT = {
   giroCel:.5, ritmoCel:.7, padraoCel:'cubo', letrasOn:false,
   vento:.5,
   arvores:0, abertura:.7, galhos:.6, aneis:.7, folhagem:.82,   // copa (árvores 0 = uma árvore grande)
-  animCopa:'vento', celForma:'misto', celComp:4, celVao:.12, arvTam:1, celTam:1, arvPos:'auto', arvX:.55, arvY:.4,                // tamanho e posição da árvore (auto = onde mais cabe)
+  animCopa:'vento', celForma:'misto', celComp:4, celVao:0, arvTam:1, celTam:1, arvPos:'auto', arvX:.55, arvY:.4,                // tamanho e posição da árvore (auto = onde mais cabe)
   // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',

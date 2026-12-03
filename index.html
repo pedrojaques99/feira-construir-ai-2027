@@ -431,7 +431,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203k"></script>
+<script src="engine.js?v=20261203l"></script>
 <script>
 const {ordemCamadas, desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -627,7 +627,7 @@ function pintaHist(){const u=$('#undo'),r=$('#redo');if(u)u.disabled=!HIST.pilha
 /* aleatório: faixas curadas para o resultado continuar na marca */
 const ALEA={
   orient:['baixo','baixo','baixo','baixo','topo','espelho','esquerda','direita'],
-  esporos:[.3,.8], alcance:[.2,.5], vento:[.2,.9], arvores:r=>r()<.8?0:+(.15+r()*.15).toFixed(2), abertura:[.55,.9], galhos:[.3,.9], aneis:[.3,1], folhagem:[.65,1], arvTam:[.8,1.4], celTam:[.8,1.5], celForma:r=>['vertical','horizontal','misto','misto','quadrado'][Math.floor(r()*5)], celComp:[2,7], celVao:[.06,.2], animCopa:['vento','crescer','respirar','seiva','queda','montar','giro'], giroCel:[.3,.9], ritmoCel:[.25,.9], padraoCel:['cubo','cubo','cubo','onda','centro','aleatorio'], niveis:[5,10,1], colunas:[10,30,1], desloc:[.4,.65], degrau:[.18,.42], brilho:[.35,.65], ritmo:[.2,.9], jitter:[.04,.18],
+  esporos:[.3,.8], alcance:[.2,.5], vento:[.2,.9], arvores:r=>r()<.8?0:+(.15+r()*.15).toFixed(2), abertura:[.55,.9], galhos:[.3,.9], aneis:[.3,1], folhagem:[.65,1], arvTam:[.8,1.4], celTam:[.8,1.5], celForma:r=>['vertical','horizontal','misto','misto','quadrado'][Math.floor(r()*5)], celComp:[2,7],  animCopa:['vento','crescer','respirar','seiva','queda','montar','giro'], giroCel:[.3,.9], ritmoCel:[.25,.9], padraoCel:['cubo','cubo','cubo','onda','centro','aleatorio'], niveis:[5,10,1], colunas:[10,30,1], desloc:[.4,.65], degrau:[.18,.42], brilho:[.35,.65], ritmo:[.2,.9], jitter:[.04,.18],
   tonsAb:['verdes','verdes','verdes','lavanda','claros','escuros'], entradaAb:['alterna','alterna','cima','baixo','aleatorio'], segAb:[.6,1.6], faixaY:[.4,.6], formaAb:[.4,1.6], soltosAb:[.5,1.6], faixaAb:[.7,1.3], balancoAb:[.3,.8], tamLogoAb:[.8,1.15],
   par:['original','original','original','pistache','salvia','lavanda','floresta'],
   altMin:[.35,.7], altMax:[.75,1], fundo:['mata','mata','mata','floresta','floresta','areia','salvia'],
