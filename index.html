@@ -431,7 +431,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203q"></script>
+<script src="engine.js?v=20261203r"></script>
 <script>
 const {ordemCamadas, desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -1070,7 +1070,7 @@ function buildParams(){
         return [n,`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${fundo};border-radius:5px">${logoTh('icone',pp).replace('<svg ','<svg style="height:58%" ')}</div>`,n]});
       const cores=miniaturas('logoCor',pares,'');
       cores.querySelectorAll('.th').forEach(b=>{b.style.padding='3px'; if(b._v==='auto'){b.insertAdjacentHTML('beforeend','<small style="position:absolute;font-size:9px;font-weight:700;color:var(--muted);transform:translateY(19px)">AUTO</small>');b.style.position='relative'}});
-      pb.append(grupo('Lugar',['logoPos','tamLogo'],pos), grupo('Cores',['logoCor'],cores));
+      pb.append(grupo('Lugar',['logoPos','tamLogo'],pos), grupo('Base',['logoBase'],seg('logoBase',[['auto','Auto'],['bloco','Bloco'],['nenhuma','Sem']])), grupo('Cores',['logoCor'],cores));
     }
   }
   };
@@ -1418,7 +1418,7 @@ $('#sel').addEventListener('pointerup',()=>{ if(RZ){RZ=null;build();draw()} });
 /* ───────── salvos: estilos e layouts (pasta salvos/ via servidor.py; senão, este navegador) ───────── */
 const SALVOS={lista:[],remoto:false,nomeando:null};
 const CHAVES_ESTILO=['modo','orient','colunas','desloc','degrau','altMin','altMax','niveis','ritmo','jitter','vel','fundo','par','brilho','lavanda',
-  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','tamLogo','seed',
+  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','logoBase','tamLogo','seed',
   'giroCel','ritmoCel','padraoCel','letrasOn','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb','entradaAb','segAb','faixaY','formaAb','soltosAb','quadroAb'];
 async function carregaSalvos(){
   try{const r=await fetch('api/salvos',{cache:'no-store'});if(!r.ok)throw 0;SALVOS.lista=await r.json();SALVOS.remoto=true}

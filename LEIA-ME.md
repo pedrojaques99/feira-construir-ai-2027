@@ -21,6 +21,10 @@ Iguais aos componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225): 
 - **No kit:** todo bloco de data e local usa o mesmo selo.
 - **Tamanho:** os selos acompanham o título e crescem sozinhos em peças largas (testeira, outdoor, tapume). O controle **tamanho dos selos** ajusta à mão.
 
+## Base do logo (aba Logo → Base)
+
+Para o logo não se perder no pattern ou na foto, ele ganha um bloco liso na grade, da cor dos blocos do título; a cor do logo se ajusta ao bloco. **Auto** liga a base no estilo Blocos (menos no Mosaico); **Bloco** força; **Sem** tira.
+
 ## Céu (aba Fundo → Cor)
 
 O fundo vira um degradê como os da seção Fundos do Figma 2027 (220:2119): escuro onde as hastes não chegam e mais claro onde elas nascem. Padrão 70%; em 0 volta a cor chapada. Não vale no Mosaico nem na Abertura.

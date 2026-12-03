@@ -62,7 +62,7 @@ const DEFAULT = {
   // layout
   titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', tamSelo:1, ceu:.7, mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
-  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
+  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto', logoBase:'auto',
   // export
   giroCel:.5, ritmoCel:.7, padraoCel:'cubo', letrasOn:false,
   vento:.5,
@@ -211,9 +211,18 @@ function layout(P,G,snapX,snapY){
     const x = P.logoPos.includes('l') ? box.x+m : P.logoPos.includes('r') ? box.x+box.w-m-lw : box.x+(box.w-lw)/2;
     const y = P.logoPos.includes('t') ? box.y+m : P.logoPos.includes('b') ? box.y+box.h-m-lh : box.y+(box.h-lh)/2;
     out.logo = {x,y,w:lw,h:lh};
-    const par = LOGO_CORES[P.logoCor] || (escuro(fundo) ? [C.areia,C.pistache] : [C.floresta,C.oliva]);
-    grupo('logo',[`<svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg>`],
-      [{x:x-m*.4,y:y-m*.4,w:lw+m*.8,h:lh+m*.8}]);
+    // base do logo: bloco liso na grade, da cor dos blocos do título; garante leitura sobre pattern e foto
+    const comBase = P.logoBase==='bloco' || (P.logoBase!=='nenhuma' && blocos && P.modo!=='mosaico');
+    let base='', bx=x-m*.4, by=y-m*.4, bw=lw+m*.8, bh=lh+m*.8;
+    if(comBase){
+      const pd = lh*.22; bx=x-pd; by=y-pd; bw=lw+2*pd; bh=lh+2*pd;
+      if(snapX){ const sy=snapY||snapX, x1=Math.ceil((bx+bw)/snapX)*snapX, y1=Math.ceil((by+bh)/sy)*sy; bx=Math.floor(bx/snapX)*snapX; by=Math.floor(by/sy)*sy; bw=x1-bx; bh=y1-by; }
+      base = `<rect x="${f2(bx)}" y="${f2(by)}" width="${f2(bw)}" height="${f2(bh)}" fill="${fill}"/>`;
+    }
+    const sob = comBase ? fill : fundo;
+    const par = LOGO_CORES[P.logoCor] || (escuro(sob) ? [C.areia,C.pistache] : [C.floresta,C.oliva]);
+    grupo('logo',[base+`<svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg>`],
+      [{x:bx,y:by,w:bw,h:bh,opaco:comBase}]);
   }
   // bloco de linhas (título e textos livres usam a mesma gramática)
   const linhasEmBloco = (linhas,x0,y0,fs,degrau) => {
