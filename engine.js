@@ -59,7 +59,7 @@ const DEFAULT = {
   // mosaico
   fundoM:'areia', celulas:32, densidade:.18, borda:.6, letras:.35, lavandaM:.12, fotoArea:'nenhuma', esporos:.55, alcance:.35,
   // layout
-  titulo:'Feira Construir Aí\n2027', sub:'Data · Local do evento', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
+  titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro, Balneário Camboriú', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
   logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
   // export
