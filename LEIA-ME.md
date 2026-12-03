@@ -16,7 +16,7 @@ Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome
 
 ## Selos de data e local
 
-Iguais aos componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225): pílula Névoa (#D4DCCC), texto Mata Atlântica (#2C4A2C) em Funnel Sans Bold e ícone num círculo Broto (#C9CE9C).
+Iguais aos componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225): bloco Névoa (#D4DCCC), texto Mata Atlântica (#2C4A2C) em Funnel Sans Bold e ícone num quadrado Broto (#C9CE9C), com cantos quase retos para acompanhar as células.
 - **Na máquina:** a linha de apoio vira selos por padrão. Separe os itens com `·`; no local, o que vem antes da `|` sai em negrito. Para voltar à linha antiga, use **data e local → Linha** na aba Texto.
 - **No kit:** todo bloco de data e local usa o mesmo selo.
 - **No código:** `Maquina.selo(tipo, texto, x, y, corpo)` desenha um selo (tipo `data` ou `local`).
