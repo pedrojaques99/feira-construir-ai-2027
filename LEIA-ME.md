@@ -17,6 +17,9 @@ Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome
 ## Camadas (aba Camadas)
 
 Lista tudo o que está na peça, da frente para trás: textos livres, linha de apoio, título, logo, frame, fotos nas colunas, pattern, foto de fundo e cor do fundo.
+- **Reordenar:** arraste a linha. A ordem vale para o que fica na frente na peça (textos, logo, frame). O fundo (fotos nas colunas, pattern, foto de fundo, cor) fica sempre por baixo.
+- **Selecionar:** clique na linha ou na peça; a camada acende nos dois lugares. **Shift** (ou Cmd/Ctrl) soma camadas: arrastar, setas, +/− e apagar valem para todas.
+- **Troca rápida:** a miniatura abre as opções logo abaixo da linha, sem trocar de aba: cor do fundo, cor do bloco do título, versão e cores do logo, foto e tom do frame e da foto de fundo, fotos e Reposicionar das colunas, gerador do pattern.
 - **Olho:** mostra ou esconde a camada sem perder nada. Escondida, ela também não reserva espaço.
 - **Quadrado tracejado (desvio):** liga ou desliga o desvio do pattern em volta daquela camada. Por padrão o pattern passa por trás do título, da linha de apoio, do logo e dos textos, e desvia só do frame.
 - **Folga do desvio:** quanto espaço o pattern deixa em volta das camadas com desvio ligado.

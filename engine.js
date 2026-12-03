@@ -71,13 +71,20 @@ const DEFAULT = {
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
   frameEstilo:'reto', frameDissolve:3, frameSangra:false,
-  desvia:{}, folga:0, ocultos:{},   // camadas: de quais o pattern desvia (padrão: só o frame), folga do desvio, camadas escondidas
+  desvia:{}, folga:0, ocultos:{}, ordem:[],   // ordem: ids da frente para trás (vazia = natural; camada nova entra na frente)
+    // camadas: de quais o pattern desvia (padrão: só o frame), folga do desvio, camadas escondidas
   galeria:false, galDens:.4, galLarg:0, galAlt:1, galFade:.5, galTrat:'cor', galSeed:0,   // várias fotos encaixadas nas colunas (largura 0 = automática)   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
   tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   entradaAb:'alterna', segAb:1, faixaY:.5, formaAb:1, soltosAb:1, quadroAb:7.5,
   pngEscala:2, dpi:150, tempo:0,
 };
 const DESVIA_PADRAO = {frame:true}; // o pattern passa por trás das caixas de texto e do logo; desvia só do frame
+/* ordem das camadas da frente para trás: a gravada (P.ordem) e, para o que não está nela, a padrão
+   (textos livres na frente, depois linha de apoio, título, logo e frame); camada nova entra na frente */
+function ordemCamadas(P){
+  const padrao=[...(P.extras||[]).map((_,i)=>'x'+i).reverse(),'sub','titulo','logo','frame'], o=(P.ordem||[]).filter(id=>padrao.includes(id));
+  return [...padrao.filter(id=>!o.includes(id)&&P.ordem?.length), ...o, ...padrao.filter(id=>!o.includes(id)&&!P.ordem?.length)];
+}
 const desviaDe = (P,id) => (P.desvia||{})[id] ?? DESVIA_PADRAO[id] ?? false;
 let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FOTOS_GAL = [], FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
 /* foto em "cover" com zoom e ponto de foco (fx, fy de 0 a 1); o <svg> aninhado recorta sem clipPath */
@@ -771,6 +778,7 @@ function render(P, opts={}){
   const snapY = grade ? G.W/P.celulas : 0;
   const lay = layout(P,G,snapX,snapY);
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
+  { const o=ordemCamadas(P), k=id=>{const i=o.indexOf(id); return i<0?1e9:o.length-i}; lay.grupos.sort((a,b)=>k(a.id)-k(b.id)); } // desenha de trás para a frente
   // o pattern só desvia das camadas marcadas (e de tudo que vem do kit, sem id); a folga afasta o pattern delas
   const todas = lay.reserva, fo = G.s*.1*(P.folga||0), oc = P.ocultos||{};
   lay.reserva = todas.filter(R=>R.id==null || desviaDe(P,R.id)).map(R=>fo?{...R,x:R.x-fo,y:R.y-fo,w:R.w+fo*2,h:R.h+fo*2}:R);
@@ -788,5 +796,5 @@ function render(P, opts={}){
     + `</svg>`;
 }
 
-window.Maquina = {DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
+window.Maquina = {ordemCamadas, DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
 })();
