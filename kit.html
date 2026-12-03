@@ -7,7 +7,7 @@
 <title>Kit 2027 · Feira Construir Aí</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
@@ -21,7 +21,7 @@
   --barra:linear-gradient(90deg,#3F5E28 0%,#5F803B 45%,#879760 75%,#96A250 100%);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--stage);color:var(--fg);font:500 13px/1.25 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--stage);color:var(--fg);font:500 13px/1.25 'Funnel Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 :focus{outline:none} :focus-visible{box-shadow:0 0 0 2px var(--stage),0 0 0 4px var(--fg);border-radius:var(--r-control)}
 svg.i{width:16px;height:16px;stroke-width:1.75}
@@ -252,10 +252,10 @@ function pintaEditor(){
 /* ───────── export ───────── */
 let FONT=null;
 async function fontCSS(){ if(FONT) return FONT;
-  const css=await (await fetch('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap')).text();
+  const css=await (await fetch('https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap')).text();
   const faces=await Promise.all(css.split('@font-face').slice(1).filter(b=>/U\+0000-00FF/.test(b)).map(async b=>{
     const buf=new Uint8Array(await (await fetch(b.match(/url\((.*?)\)/)[1])).arrayBuffer()); let bin=''; for(let i=0;i<buf.length;i+=8192) bin+=String.fromCharCode(...buf.subarray(i,i+8192));
-    return `@font-face{font-family:Barlow;font-weight:${b.match(/font-weight:\s*(\d+)/)[1]};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`}));
+    return `@font-face{font-family:'Funnel Sans';font-weight:${b.match(/font-weight:\s*([\d ]+)/)[1].trim()};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`}));
   return FONT=faces.join('') }
 const temaUnico = () => ESTADO.tema==='ambos' ? 'hibrido' : ESTADO.tema;
 const nome = (p,t,ext) => `construir-ai-2027_${p.id}_${t==='bio'?'ramos':t}_${sem(p)}.${ext}`;
@@ -279,7 +279,7 @@ $('#zip').onclick=async()=>{
   baixar(await z.generateAsync({type:'blob'}),`kit-construir-ai-2027_${ESTADO.seed}.zip`); toast(`${PECAS.length*temas().length} SVGs no .zip`) };
 
 let RZ=0; addEventListener('resize',()=>{clearTimeout(RZ);RZ=setTimeout(montar,250)});
-(async()=>{ await Promise.all([document.fonts.load('600 40px Barlow'),document.fonts.load('700 40px Barlow'),document.fonts.load('500 40px Barlow')]);
+(async()=>{ await Promise.all([document.fonts.load('600 40px "Funnel Sans"'),document.fonts.load('700 40px "Funnel Sans"'),document.fonts.load('500 40px "Funnel Sans"')]);
   pintaTema(); montar(); icons() })();
 </script>
 </body>

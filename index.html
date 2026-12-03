@@ -7,7 +7,7 @@
 <title>Máquina · Feira Construir Aí 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
 /* Tokens: design system Visant (r-control, r-surface, control-h compacto, durações e easings),
@@ -25,7 +25,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--stage);color:var(--fg);
-  font:500 13px/1.2 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+  font:500 13px/1.2 'Funnel Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus{outline:none}
 :focus-visible{box-shadow:0 0 0 2px var(--stage),0 0 0 4px var(--fg);border-radius:var(--r-control)}
@@ -141,7 +141,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
   transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
 .svhead button:hover{background:var(--row-h);color:var(--fg)}
 .svhead svg{width:13px;height:13px}
-.svnome{width:100%;height:30px;margin:0 0 8px;background:rgba(0,0,0,.25);border:1px solid var(--line-2);border-radius:var(--r-control);color:var(--fg);font:600 12px Barlow;padding:0 8px}
+.svnome{width:100%;height:30px;margin:0 0 8px;background:rgba(0,0,0,.25);border:1px solid var(--line-2);border-radius:var(--r-control);color:var(--fg);font:600 12px 'Funnel Sans';padding:0 8px}
 .svgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sv{position:relative;display:grid;gap:4px;text-align:left;padding:4px;border-radius:var(--r-control);transition:background var(--dur-fast) var(--ease)}
 .sv:hover{background:var(--row)}
@@ -164,7 +164,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .svvazio{font-size:11px;color:var(--dim);padding:2px 4px 4px;line-height:1.4}
 .bb.on{color:var(--pistache);background:rgba(201,206,156,.12)}
 #ed{position:fixed;z-index:7;display:none;resize:none;overflow:hidden;white-space:pre;background:var(--dock);color:var(--fg);
-  border:1px solid var(--pistache);border-radius:3px;font-family:Barlow;font-weight:600;line-height:1.22;padding:.06em .2em;outline:none}
+  border:1px solid var(--pistache);border-radius:3px;font-family:'Funnel Sans';font-weight:600;line-height:1.22;padding:.06em .2em;outline:none}
 .xl{display:grid;grid-template-columns:1fr auto;gap:4px}
 .xl button{width:var(--control-h);height:var(--control-h);border-radius:var(--r-control);color:var(--dim);display:flex;align-items:center;justify-content:center}
 .xl button:hover{background:var(--row);color:var(--fg)}
@@ -183,7 +183,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .val i{font-style:normal;color:var(--muted);font-weight:500;margin-left:1px}
 .row:hover .lbl,.sl.drag .lbl{color:var(--fg)}
 .num{position:relative;width:64px;height:22px;text-align:right;background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:4px;
-  color:var(--fg);font:600 13px Barlow;font-variant-numeric:tabular-nums;padding:0 6px}
+  color:var(--fg);font:600 13px 'Funnel Sans';font-variant-numeric:tabular-nums;padding:0 6px}
 .row.ctl{background:transparent;padding:0 0 0 2px;overflow:visible}
 
 /* segmentado com destaque deslizante */
@@ -223,14 +223,14 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .pos button[aria-checked=true]{background:var(--pistache)}
 
 /* campos de texto */
-.tx{width:100%;background:var(--row);border:1px solid transparent;border-radius:var(--r-control);color:var(--fg);font:600 13px/1.35 Barlow;
+.tx{width:100%;background:var(--row);border:1px solid transparent;border-radius:var(--r-control);color:var(--fg);font:600 13px/1.35 'Funnel Sans';
   padding:7px 10px;resize:none;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
 .tx:hover{background:var(--row-h)} .tx:focus{border-color:var(--line-2);background:rgba(0,0,0,.25)}
 .tx::placeholder{color:var(--dim)}
 .fx{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .fx > div{grid-column:1/-1}
 .fx input{width:100%;height:var(--control-h);background:var(--row);border:1px solid transparent;border-radius:var(--r-control);
-  color:var(--fg);font:600 13px Barlow;font-variant-numeric:tabular-nums;padding:0 8px}
+  color:var(--fg);font:600 13px 'Funnel Sans';font-variant-numeric:tabular-nums;padding:0 8px}
 .fx input:focus{border-color:var(--line-2)}
 
 /* barra inferior */
@@ -238,7 +238,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
   transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
 .bb:hover{background:var(--row-h);color:var(--fg)}
 .bb:active{transform:translateY(.5px)}
-.bb kbd{font:600 10px Barlow;color:var(--dim);border:1px solid var(--line-2);border-radius:3px;padding:1px 4px}
+.bb kbd{font:600 10px 'Funnel Sans';color:var(--dim);border:1px solid var(--line-2);border-radius:3px;padding:1px 4px}
 .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .seed{display:flex;align-items:baseline;gap:6px;height:34px;padding:0 10px;border-radius:var(--r-control);cursor:ew-resize;user-select:none;touch-action:pan-y}
 .seed:hover{background:var(--row)}
@@ -371,7 +371,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203c"></script>
+<script src="engine.js?v=20261203e"></script>
 <script>
 const {render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -428,7 +428,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
 function icons(){ window.lucide?.createIcons({attrs:{class:'i'}}); }
 
 /* ───────── estado ───────── */
-const ESTRUTURAL = new Set(['fundoFoto','frame','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
+const ESTRUTURAL = new Set(['fundoFoto','frame','frameEstilo','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
 /* histórico (desfazer/refazer) */
 const HIST={pilha:[],futuro:[]};
 function memo(){const snap=JSON.stringify(P);if(HIST.pilha.at(-1)!==snap){HIST.pilha.push(snap);if(HIST.pilha.length>80)HIST.pilha.shift();HIST.futuro.length=0}pintaHist()}
@@ -618,6 +618,7 @@ const GLIFO={
   r45:G16('<rect x="3.5" y="2" width="9" height="11.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'),
   r32:G16('<rect x="1.5" y="3.5" width="13" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'),
   r916:G16('<rect x="4.5" y="1" width="7" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'),
+  pPix:G16('<rect x="4" y="4" width="11" height="11" opacity=".5"/><rect x="1" y="1" width="3" height="3"/><rect x="4" y="1" width="3" height="3" opacity=".7"/><rect x="1" y="4" width="3" height="3" opacity=".7"/><rect x="7" y="4" width="3" height="3"/><rect x="4" y="10" width="3" height="3"/>'),
   sem:G16('<rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.5"/>'),
   tBase:G16('<rect x="1.5" y="1.5" width="13" height="13" rx="1" fill="none" stroke="currentColor" opacity=".5"/><rect x="3.5" y="8.5" width="8" height="2"/><rect x="3.5" y="11.5" width="5" height="1.5"/>'),
 };
@@ -813,7 +814,7 @@ function buildParams(){
         temFundo ? linha('tom',seg('fundoTrat',TRATS)) : null,
         temFundo ? slider('veu','véu na cor do fundo',0,.9,.01,{unit:'%',mult:100}) : null,
         h('div',{class:'svvazio'},'A foto fica atrás do pattern. O véu tinge a foto na cor do fundo para o pattern e o texto lerem bem. Solte uma foto direto na peça para usá-la de fundo.')),
-      grupo('Frame com foto',['frame','frameProp','tamFrame','framePos','frameBorda','frameZoom','frameFx','frameFy','frameTrat'],
+      grupo('Frame com foto',['frame','frameEstilo','frameDissolve','frameSangra','frameProp','tamFrame','framePos','frameBorda','frameZoom','frameFx','frameFy','frameTrat'],
         linha('frame',seg('frame',[[false,'Off'],[true,'On']])),
         P.frame ? zonaFoto('frame','frameFx','frameFy') : null,
         P.frame && FOTOS.frame ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('frame','Trocar','repeat'),tira('Tirar foto',()=>{memo();URL.revokeObjectURL(FOTOS.frame.url);FOTOS.frame=null;build();draw()}));return r})() : null,
@@ -822,7 +823,10 @@ function buildParams(){
         P.frame ? linha('proporção',seg('frameProp',[['quadrado',GLIFO.r11,'1:1'],['retrato',GLIFO.r45,'4:5'],['paisagem',GLIFO.r32,'3:2'],['vertical',GLIFO.r916,'9:16']])) : null,
         P.frame ? (()=>{const pos=h('div',{style:'display:flex;gap:10px;align-items:stretch'}), rs=h('div',{style:'flex:1;display:grid;gap:4px;align-content:center'});
           rs.append(slider('tamFrame','tamanho',.12,1,.01,{unit:'%',mult:100})); pos.append(posicao('framePos'),rs); return pos})() : null,
-        P.frame ? linha('borda',seg('frameBorda',[['nenhuma',GLIFO.sem,'Sem borda'],['areia',GS(C.areia),'Areia'],['floresta',GS(C.floresta),'Floresta'],['pistache',GS(C.pistache),'Pistache'],['lavanda',GS(C.lavanda),'Lavanda']])) : null,
+        P.frame ? linha('estilo',seg('frameEstilo',[['reto',GLIFO.r11,'Reto'],['pixels',GLIFO.pPix,'Pixels (a foto se dissolve na grade)']])) : null,
+        P.frame && P.frameEstilo==='pixels' ? slider('frameDissolve','dissolver',1,8,1,{unit:' cél.'}) : null,
+        P.frame ? linha('sangrar',seg('frameSangra',[[false,'Off'],[true,'On']])) : null,
+        P.frame && P.frameEstilo!=='pixels' ? linha('borda',seg('frameBorda',[['nenhuma',GLIFO.sem,'Sem borda'],['areia',GS(C.areia),'Areia'],['floresta',GS(C.floresta),'Floresta'],['pistache',GS(C.pistache),'Pistache'],['lavanda',GS(C.lavanda),'Lavanda']])) : null,
         P.frame ? h('div',{class:'svvazio'},MOB?'Arraste o frame na peça. O pattern desvia dele.':'Arraste o frame na peça; os cantos mudam o tamanho. Solte uma foto em cima dele para trocar. O pattern desvia dele.') : null),
     );
   }
@@ -832,9 +836,10 @@ function buildParams(){
       linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
       P.mostrarTexto ? texto('titulo','Título — Enter quebra a linha',2) : null,
       P.mostrarTexto ? texto('sub','Linha de apoio (data · local)') : null),
-    P.mostrarTexto ? grupo('Estilo',['estilo','bloco','tamTitulo','margem'],
+    P.mostrarTexto ? grupo('Estilo',['estilo','bloco','pesoTitulo','tamTitulo','margem'],
       linha('título',seg('estilo',[['blocos','Em blocos'],['livre','Livre']])),
       P.estilo==='blocos' ? amostras('bloco','cor do bloco',[['floresta','Verde Floresta'],['mata','Verde Mata'],['oliva','Verde Oliva'],['pistache','Pistache'],['lavanda','Lavanda'],['areia','Areia']]) : null,
+      slider('pesoTitulo','peso',300,800,10),
       slider('tamTitulo','tamanho máx.',.03,.3,.005,{unit:'%',mult:100,dec:1}),
       slider('margem','margem',.02,.15,.005,{unit:'%',mult:100,dec:1})) : null,
     grupo('Textos livres',[],...(P.extras||[]).map((x,i)=>{
@@ -958,10 +963,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('#exp'))$('#exp').cla
 let FONT_CSS=null;
 async function fontCSS(){
   if(FONT_CSS) return FONT_CSS;
-  const css=await (await fetch('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&display=swap')).text();
+  const css=await (await fetch('https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap')).text();
   const faces=await Promise.all(css.split('@font-face').slice(1).filter(b=>/U\+0000-00FF/.test(b)).map(async b=>{
     const buf=await (await fetch(b.match(/url\((.*?)\)/)[1])).arrayBuffer(); let bin=''; new Uint8Array(buf).forEach(x=>bin+=String.fromCharCode(x));
-    return `@font-face{font-family:Barlow;font-weight:${b.match(/font-weight:\s*(\d+)/)[1]};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`}));
+    return `@font-face{font-family:'Funnel Sans';font-weight:${b.match(/font-weight:\s*([\d ]+)/)[1].trim()};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`}));
   return FONT_CSS=faces.join('');
 }
 const nome=ext=>`construir-ai-2027_${P.formato}_${P.modo}_${P.seed}.${ext}`;
@@ -1127,7 +1132,7 @@ function editar(id,{novo=false,cx,cy,fs}={}){
   const texto = i>=0 ? P.extras[i].t : id==='titulo' ? P.titulo : P.sub;
   const t0=g?.querySelector('text'), px=t0? +t0.getAttribute('font-size')*escala : G.s*(fs||.05)*escala;
   const r=g?.getBoundingClientRect();
-  Object.assign(ed.style,{display:'block',left:(r?r.left:cx)+'px',top:(r?r.top:cy-px*.61)+'px',fontSize:(TOQUE_FINO?Math.max(16,px):px)+'px',fontWeight:id==='sub'?500:600});
+  Object.assign(ed.style,{display:'block',left:(r?r.left:cx)+'px',top:(r?r.top:cy-px*.61)+'px',fontSize:(TOQUE_FINO?Math.max(16,px):px)+'px',fontWeight:id==='sub'?500:(P.pesoTitulo||600)});
   ed.value=id==='sub'?texto:texto; EDIT=id; selecionar(id); draw();
   const cresce=()=>{ed.style.height='auto';ed.style.width='auto';ed.style.height=ed.scrollHeight+'px';ed.style.width=Math.max(r?r.width:px*3,ed.scrollWidth+4)+'px'};
   cresce(); ed.focus(); ed.select();
@@ -1203,7 +1208,7 @@ $('#sel').addEventListener('pointerup',()=>{ if(RZ){RZ=null;build();draw()} });
 /* ───────── salvos: estilos e layouts (pasta salvos/ via servidor.py; senão, este navegador) ───────── */
 const SALVOS={lista:[],remoto:false,nomeando:null};
 const CHAVES_ESTILO=['modo','orient','colunas','desloc','degrau','altMin','altMax','niveis','ritmo','jitter','vel','fundo','par','brilho','lavanda',
-  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','tamTitulo','margem','logo','logoCor','tamLogo','seed',
+  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','tamLogo','seed',
   'giroCel','ritmoCel','padraoCel','letrasOn','ramos','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb'];
 async function carregaSalvos(){
   try{const r=await fetch('api/salvos',{cache:'no-store'});if(!r.ok)throw 0;SALVOS.lista=await r.json();SALVOS.remoto=true}
@@ -1355,7 +1360,7 @@ MQ.addEventListener('change',()=>{ arrumaLayout(); build(); draw() });
 new ResizeObserver(()=>pintaSel()).observe(stage);
 (async()=>{
   arrumaLayout(); build(); pintaHist(); carregaSalvos();
-  await Promise.all([document.fonts.load('600 40px Barlow'),document.fonts.load('500 40px Barlow')]);
+  await Promise.all([document.fonts.load('600 40px "Funnel Sans"'),document.fonts.load('500 40px "Funnel Sans"')]);
   draw(); icons();
 })();
 </script>

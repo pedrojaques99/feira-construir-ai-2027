@@ -59,7 +59,7 @@ const DEFAULT = {
   // mosaico
   fundoM:'areia', celulas:32, densidade:.18, borda:.6, letras:.35, lavandaM:.12, fotoArea:'nenhuma', esporos:.55, alcance:.35,
   // layout
-  titulo:'Feira Construir Aí\n2027', sub:'Data · Local do evento', mostrarTexto:true, mov:{}, extras:[],
+  titulo:'Feira Construir Aí\n2027', sub:'Data · Local do evento', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
   logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
   // export
@@ -70,6 +70,7 @@ const DEFAULT = {
   // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
+  frameEstilo:'reto', frameDissolve:3, frameSangra:false,   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
   tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   pngEscala:2, dpi:150, tempo:0,
 };
@@ -99,7 +100,7 @@ function pick(r,w){const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=r()*tot
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2 = n => +n.toFixed(2);
 const ctx = document.createElement('canvas').getContext('2d');
-function medir(txt,fs,peso=600){ctx.font=`${peso} ${fs}px Barlow`;return ctx.measureText(txt).width}
+function medir(txt,fs,peso=600){ctx.font=`${peso} ${fs}px "Funnel Sans"`;return ctx.measureText(txt).width}
 
 /* ───────── Geometria do formato ───────── */
 function geom(P){
@@ -112,7 +113,7 @@ function geom(P){
    Cada elemento vira um grupo arrastável: <g data-el="id">.
    P.mov[id] = [dx,dy] em frações do menor lado; P.extras = [{t,x,y,fs}] com x,y em frações da área útil. */
 function layout(P,G,snapX,snapY){
-  const {box,s} = G, m = s*P.margem, out = {grupos:[],reserva:[]};
+  const {box,s} = G, m = s*P.margem, out = {grupos:[],reserva:[]}, pesoT = P.pesoTitulo||600; // Funnel Sans variável: 300 a 800
   const mov = id => { const d=(P.mov||{})[id]||[0,0]; return [d[0]*s, d[1]*s]; };
   const fill = C[P.bloco]||C.floresta, txtBloco = escuro(fill)?C.areia:C.mata;
   const fundo = P.modo==='mosaico'?FUNDOS[P.fundoM]:FUNDOS[P.fundo];
@@ -133,13 +134,39 @@ function layout(P,G,snapX,snapY){
     let x = P.framePos.includes('l') ? box.x+m : P.framePos.includes('r') ? box.x+box.w-m-fw : box.x+(box.w-fw)/2;
     let y = P.framePos.includes('t') ? box.y+m : P.framePos.includes('b') ? box.y+box.h-m-fh : box.y+(box.h-fh)/2;
     if(snapX){ x = Math.round(x/snapX)*snapX; y = Math.round(y/(snapY||snapX))*(snapY||snapX); }
-    const bd = C[P.frameBorda] ? s*.012 : 0, it = [];
+    if(P.frameSangra){ // encosta nas bordas da peça nos lados ancorados; no eixo centralizado, ocupa de ponta a ponta
+      const fp=P.framePos, hc=!/[lr]/.test(fp), vc=!/[tb]/.test(fp);
+      if(fp.includes('l')||hc){ fw+=x; x=0 } if(fp.includes('r')||hc) fw=G.W-x;
+      if(fp.includes('t')||vc){ fh+=y; y=0 } if(fp.includes('b')||vc) fh=G.H-y;
+    }
+    const pix = P.frameEstilo==='pixels';
+    const bd = !pix && C[P.frameBorda] ? s*.012 : 0, it = [];
     if(bd) it.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(fw)}" height="${f2(fh)}" fill="${C[P.frameBorda]}"/>`);
     const ix=x+bd, iy=y+bd, iw=fw-2*bd, ih=fh-2*bd;
     it.push(FOTO_FRAME
       ? fotoCover(FOTO_FRAME,ix,iy,iw,ih,P.frameZoom,P.frameFx,P.frameFy,P.frameTrat)
-      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.floresta}" stroke="${C.oliva}" stroke-width="${f2(s*.003)}" stroke-dasharray="${f2(s*.012)} ${f2(s*.008)}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
-    grupo('frame', it, [{x, y, w:fw, h:fh, opaco:true}]);
+      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.floresta}" stroke="${C.oliva}" stroke-width="${f2(s*.003)}" stroke-dasharray="${f2(s*.012)} ${f2(s*.008)}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Funnel Sans" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
+    let res = {x, y, w:fw, h:fh, opaco:true};
+    if(pix){ // a borda da foto se desfaz em pixels: blocos invadem a foto e se espalham para fora, clareando até o fundo
+      const cs = snapY||snapX||s/20, band = Math.max(1,Math.round(P.frameDissolve)), fg = cs*.01;
+      const Wc=Math.ceil(G.W/cs), Hc=Math.ceil(G.H/cs), c0=Math.round(x/cs), r0=Math.round(y/cs), c1=Math.round((x+fw)/cs), r1=Math.round((y+fh)/cs);
+      const livre = {l:x>cs*.5, r:x+fw<G.W-cs*.5, t:y>cs*.5, b:y+fh<G.H-cs*.5};
+      const cores = [C.pistache,C.oliva,C.folha,C.musgo,C.floresta,C.salvia,C.lima,C.olivaSol,C.lavanda];
+      const h01 = (i,j,k) => rng((P.seed*73856093) ^ (i*19349663) ^ (j*83492791) ^ (k*2654435761))();
+      for(let j=Math.max(0,r0-band); j<Math.min(Hc,r1+band); j++) for(let i=Math.max(0,c0-band); i<Math.min(Wc,c1+band); i++){
+        const dentro = i>=c0 && i<c1 && j>=r0 && j<r1; let d, pr;
+        if(dentro){ d=Infinity; if(livre.l) d=Math.min(d,i-c0); if(livre.r) d=Math.min(d,c1-1-i); if(livre.t) d=Math.min(d,j-r0); if(livre.b) d=Math.min(d,r1-1-j);
+          if(d>=band) continue; pr = .55*Math.pow(1-d/band,1.6); }
+        else { if((i<c0&&!livre.l)||(i>=c1&&!livre.r)||(j<r0&&!livre.t)||(j>=r1&&!livre.b)) continue;
+          d = Math.max(i<c0?c0-i:i>=c1?i-c1+1:0, j<r0?r0-j:j>=r1?j-r1+1:0); if(d>band) continue; pr = .92*(1-(d-1)/band); }
+        if(h01(i,j,1)>=pr) continue;
+        let cor = cores[Math.floor(h01(i,j,2)*cores.length)];
+        if(!dentro) cor = mix(cor, fundo, Math.min(.8, d/(band+1)*.9));
+        it.push(`<rect x="${f2(i*cs-fg)}" y="${f2(j*cs-fg)}" width="${f2(cs+fg*2)}" height="${f2(cs+fg*2)}" fill="${cor}"/>`);
+      }
+      const e = band*cs; res = {x:x-(livre.l?e:0), y:y-(livre.t?e:0), w:fw+(livre.l?e:0)+(livre.r?e:0), h:fh+(livre.t?e:0)+(livre.b?e:0), opaco:true};
+    }
+    grupo('frame', it, [res]);
   }
   // logo
   if(P.logo!=='nenhum' && P.modo!=='abertura'){   // na Abertura o logo é do gerador (surge no centro)
@@ -157,10 +184,10 @@ function layout(P,G,snapX,snapY){
     const rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
     const items=[], rects=[]; let y=y0;
     linhas.forEach((t,i)=>{
-      let w = medir(t,fs) + pad*2; if(snapX) w = Math.ceil(w/snapX)*snapX;
+      let w = medir(t,fs,pesoT) + pad*2; if(snapX) w = Math.ceil(w/snapX)*snapX;
       const x = x0 + (degrau && blocos && i%2 ? (snapX||fs*.4) : 0);
       if(blocos) items.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(rowH)}" fill="${fill}"/>`);
-      items.push(`<text x="${f2(x+pad)}" y="${f2(y+rowH/2+fs*.35)}" font-family="Barlow" font-weight="600" font-size="${f2(fs)}" letter-spacing="${f2(-fs*.01)}" fill="${blocos?txtBloco:txtLivre}">${esc(t)}</text>`);
+      items.push(`<text x="${f2(x+pad)}" y="${f2(y+rowH/2+fs*.35)}" font-family="Funnel Sans" font-weight="${pesoT}" font-size="${f2(fs)}" letter-spacing="${f2(-fs*.01)}" fill="${blocos?txtBloco:txtLivre}">${esc(t)}</text>`);
       rects.push({x,y,w:blocos?w:w+fs*.2,h:rowH,opaco:blocos}); y+=rowH;
     });
     return {items,rects,altura:y-y0};
@@ -170,11 +197,11 @@ function layout(P,G,snapX,snapY){
   if(P.mostrarTexto){
     const linhas = quebra(P.titulo);
     let fs = s*P.tamTitulo;
-    const maior = Math.max(1,...linhas.map(t=>medir(t,100)))/100, util = box.w-2*m;
+    const maior = Math.max(1,...linhas.map(t=>medir(t,100,pesoT)))/100, util = box.w-2*m;
     fs = Math.min(fs, util/(maior + (blocos?.64+.5:0)));
     const fsS = fs*.3;
     const lh = blocos ? fs*1.22 : fs*1.02, rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
-    const subW = medir(P.sub.toUpperCase(),fsS,500) + fsS*.04*P.sub.length;
+    const subW = medir(P.sub.toUpperCase(),fsS,500);
     const subH = P.sub ? (blocos ? fsS*2.4 : fsS*1.6) : 0;
     const subRow = snapY && subH ? Math.ceil(subH/snapY)*snapY : subH;
     const gap = blocos ? 0 : fs*.35;
@@ -196,7 +223,7 @@ function layout(P,G,snapX,snapY){
       let w = subW + (blocos ? fsS*1.6 : 0); if(snapX) w = Math.ceil(w/snapX)*snapX;
       const it=[];
       if(blocos) it.push(`<rect x="${f2(x0)}" y="${f2(y)}" width="${f2(w)}" height="${f2(subRow)}" fill="${sf}"/>`);
-      it.push(`<text x="${f2(x0+(blocos?fsS*.8:0))}" y="${f2(y+subRow/2+fsS*.35)}" font-family="Barlow" font-weight="500" font-size="${f2(fsS)}" letter-spacing="${f2(fsS*.04)}" fill="${blocos?(escuro(sf)?C.areia:C.mata):txtLivre}">${esc(P.sub.toUpperCase())}</text>`);
+      it.push(`<text x="${f2(x0+(blocos?fsS*.8:0))}" y="${f2(y+subRow/2+fsS*.35)}" font-family="Funnel Sans" font-weight="500" font-size="${f2(fsS)}" letter-spacing="0" fill="${blocos?(escuro(sf)?C.areia:C.mata):txtLivre}">${esc(P.sub.toUpperCase())}</text>`);
       const dS = grupo('sub',it,[{x:x0,y,w,h:subRow,opaco:blocos}]);
       faixa = [Math.min(faixa[0],y+dS.dy), Math.max(faixa[1],y+dS.dy+subRow)];
     }
@@ -413,7 +440,7 @@ function hibrido(P,G,r,uid,lay){
     const L = Array.from({length:nc},()=>letras[Math.floor(rL()*letras.length)]);
     let tx=''; for(let j=0;j<len;j++) for(let c=0;c<nc;c++){ if(rL()<.12) continue; tx+=`<tspan x="${f2(x0*cs+cs*.2+c*fsL*.9)}" y="${f2(y0*cs+sub+j*sub)}">${L[c]}</tspan>`; }
     let cobre=false; for(let yy=y0;yy<=Math.min(rows-1,y0+altC)&&!cobre;yy++)for(let xx=x0;xx<=Math.min(cols-1,x0+larg);xx++) if(occ[yy]&&occ[yy][xx]===4){cobre=true;break}
-    if(!cobre) letrasSVG.push(`<text font-family="Barlow" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`);
+    if(!cobre) letrasSVG.push(`<text font-family="Funnel Sans" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`);
   }
   return {defs:base.defs, body:base.body + `<g shape-rendering="crispEdges">${out.join('')}</g><g>${letrasSVG.join('')}</g>`};
 }
@@ -550,7 +577,7 @@ function copa(P,G,r,uid,lay){
       for(let y=l-1;y<=l+hC&&livre;y++) for(let x=c-1;x<=c+1;x++) if(!usado[y]||usado[y][x]!==0) livre=false;
       if(!livre) continue; q++; for(let y=l;y<l+hC;y++) usado[y][c]=3; const L='CONSTRUIRAI'[Math.floor(rL()*11)]; let tx='';
       for(let j=0;j<len;j++) tx+=`<tspan x="${f2(x0+c*cs+cs*.3)}" y="${f2(y0+l*cs+sub*(j+1))}">${L}</tspan>`;
-      txt.push(`<text font-family="Barlow" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`); } }
+      txt.push(`<text font-family="Funnel Sans" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`); } }
   // cada célula (ou ripa) com o degradê linear das barras da marca: cor no alto, clareando para baixo (brilho dosa)
   const grads=new Map(), defs=[], kG=.15+.6*(P.brilho??.5);
   const corpo=out.join('').replace(/fill="(#[0-9a-fA-F]{6})"/g,(m,c)=>{ let id=grads.get(c);
@@ -694,7 +721,7 @@ function bioRaizes(P,G,r,uid,lay){
   const fundo=FUNDOS[P.fundo], tinta=escuro(fundo)?C.pistache:C.mata, sub=cs*.42, fsL=cs*.36;
   const letras=P.letrasOn===false ? '' : A.letras.map(l=>{ let tx=''; for(let j=0;j<l.len;j++)for(let c=0;c<l.nc;c++){ if(l.buracos[j*l.nc+c]) continue;
       tx+=`<tspan x="${f2(l.x0*cs+cs*.2+c*fsL*.9)}" y="${f2(l.y0*cs+sub+j*sub)}">${l.L[c]}</tspan>`; }
-    return `<text font-family="Barlow" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`; }).join('');
+    return `<text font-family="Funnel Sans" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`; }).join('');
   return {defs:defs.join(''), body:`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${halos.join('')}</g><g>${ramos.join('')}</g><g shape-rendering="crispEdges">${cel.join('')}</g>${letras}`};
 }
 function bio(P,G,r,uid,lay){ return bioRaizes(P,G,r,uid,lay); }
@@ -716,7 +743,7 @@ function mosaico(P,G,r,uid,lay){
     defs.push(`<clipPath id="${id}"><rect x="${f2(F.x)}" y="${f2(F.y)}" width="${f2(F.w)}" height="${f2(F.h)}"/></clipPath>`);
     out.push(FOTO
       ? `<image href="${FOTO}" x="${f2(F.x)}" y="${f2(F.y)}" width="${f2(F.w)}" height="${f2(F.h)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`
-      : `<rect x="${f2(F.x)}" y="${f2(F.y)}" width="${f2(F.w)}" height="${f2(F.h)}" fill="${C.mata}"/><text x="${f2(F.x+F.w/2)}" y="${f2(F.y+F.h/2)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(cs*.5)}" fill="${C.oliva}">FOTO</text>`);
+      : `<rect x="${f2(F.x)}" y="${f2(F.y)}" width="${f2(F.w)}" height="${f2(F.h)}" fill="${C.mata}"/><text x="${f2(F.x+F.w/2)}" y="${f2(F.y+F.h/2)}" text-anchor="middle" font-family="Funnel Sans" font-weight="600" font-size="${f2(cs*.5)}" fill="${C.oliva}">FOTO</text>`);
   }
   // blocos
   const pesos = {oliva:5, floresta:4, musgo:1.5, pistache:1.5, lavanda:P.lavandaM*25, mata:.8};
@@ -763,7 +790,7 @@ function mosaico(P,G,r,uid,lay){
     for(let j=0;j<len;j++){ if(j===buraco) continue;
       for(let c=0;c<nc;c++){ if(r()<.12) continue;
         t += `<tspan x="${f2(xs+c*fsL*.9)}" y="${f2(ys+j*sub)}">${colLet[c]}</tspan>`; } }
-    out.push(`<text font-family="Barlow" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}">${t}</text>`);
+    out.push(`<text font-family="Funnel Sans" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}">${t}</text>`);
   }
   return {defs:defs.join(''), body:out.join('')};
 }

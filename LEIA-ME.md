@@ -3,7 +3,7 @@
 Gera fundos e layouts para os materiais da feira com o conceito e a paleta 2027 (Figma `q8rmZxMxgGJphX7zMzEOdc`, nós 115-637 e 115-638).
 
 ## Abrir
-Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome. Precisa de internet para a fonte Barlow e os ícones (Lucide via CDN). O motor fica em `engine.js` e a interface em `index.html`.
+Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome. Precisa de internet para a fonte Funnel Sans (variável, pesos 300 a 800) e os ícones (Lucide via CDN). O motor fica em `engine.js` e a interface em `index.html`.
 
 ## Geradores
 | Modo | De onde vem | O que gera |
@@ -20,6 +20,8 @@ Vale para todos os geradores.
 - **Foto de fundo:** fica atrás do pattern. O **véu** tinge a foto na cor do fundo, para o pattern e o texto lerem bem.
 - **Frame com foto:** é um bloco preso na grade, por cima do pattern, e o pattern desvia dele.
   - Você escolhe a proporção (1:1, 4:5, 3:2, 9:16), o tamanho, a posição e a borda (Areia, Floresta, Pistache, Lavanda).
+  - **Estilo Pixels:** a borda da foto se desfaz na grade do gerador. Blocos nas cores da marca invadem a foto e se espalham para fora, clareando até a cor do fundo, como no outdoor e no roll-up de referência. **Dissolver** define quantas células a faixa tem (1 a 8).
+  - **Sangrar:** a foto encosta nas bordas da peça nos lados ancorados. No eixo centralizado, ela vai de ponta a ponta. Exemplos: topo-centro com sangrar = foto no alto em toda a largura (roll-up); meio-direita = metade direita em toda a altura (outdoor). Lado encostado na borda não dissolve.
   - Na peça ele se comporta como o logo: arrastar move, os cantos mudam o tamanho, o duplo clique troca a foto e Delete apaga.
 - **Carregar:** clique na zona, solte o arquivo nela, solte direto na peça ou cole com **Ctrl+V**.
   - Soltar ou colar em cima do frame (ou com o frame selecionado) troca a foto do frame. No resto da peça vira foto de fundo.
@@ -30,6 +32,8 @@ Vale para todos os geradores.
 - As fotos são reduzidas a 3200 px no lado maior. Não vão no link, mas saem embutidas no SVG, no PNG e no vídeo.
   - Ao colar no Figma, o tom (filtro SVG) pode se perder. Nesse caso, use o PNG.
 - Teste: `node teste-foto.mjs <pasta>`, com o servidor ligado (11 verificações).
+
+**Fonte:** Funnel Sans é a única do projeto, carregada como fonte variável (300 a 800). O peso do título fica em Texto › Estilo › **peso**.
 
 **Layout** (vale nos dois modos): título com `/` para quebrar linha, em blocos em degrau (como na referência) ou texto solto. Tem linha de apoio e logo bicolor (vertical, horizontal ou ícone), com as cores ajustadas ao fundo. Os blocos de texto se encaixam na grade do gerador. O título reduz sozinho quando não cabe na largura.
 
@@ -112,7 +116,7 @@ Na barra de baixo, **Figma** copia o SVG para colar direto no Figma e **PNG** co
 A URL guarda todos os parâmetros, incluindo posições e textos livres. **Link desta versão** reabre exatamente o mesmo layout. A foto não vai junto no link.
 
 ## Exportar
-- **SVG (vetor)**: sai na medida real (mm ou px). O texto fica como texto em Barlow, então a fonte precisa estar instalada para abrir no Illustrator. Antes de mandar para a gráfica, converta o texto em contornos.
+- **SVG (vetor)**: sai na medida real (mm ou px). O texto fica como texto em Funnel Sans, então a fonte precisa estar instalada para abrir no Illustrator. Antes de mandar para a gráfica, converta o texto em contornos.
 - **PNG**: digital em 1×, 2× ou 3×. Impresso em 72, 150 ou 300 dpi, com a fonte embutida. Peças muito grandes, como o backdrop a 300 dpi, são reduzidas ao limite do navegador (~16 mil px). Para essas, use o SVG.
 - **Copiar SVG → Figma**: cola direto no Figma, já em camadas (`fundo-gerado` e `layout`).
 

@@ -39,8 +39,8 @@ function Kx(G,P){
     reserva(R,pad=0,opaco=false){ res.push({x:R.x-pad,y:R.y-pad,w:R.w+2*pad,h:R.h+2*pad,opaco}); return R },
     raw(svg){ out.push(svg) },
     /* bloco reto com texto (o idioma 2027); alinha: l | r | c (x é a borda/centro correspondente) */
-    largura(txt,{fs,peso=600,ls=.02,ic=null,padX=.55,w0=0}={}){ return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
-    bloco(x,y,txt,{fs,fill=C.floresta,cor,peso=600,ls=.02,ic=null,alinha='l',padX=.55,altura=1.9,w0=0,livre=false}={}){
+    largura(txt,{fs,peso=600,ls=0,ic=null,padX=.55,w0=0}={}){ return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
+    bloco(x,y,txt,{fs,fill=C.floresta,cor,peso=600,ls=0,ic=null,alinha='l',padX=.55,altura=1.9,w0=0,livre=false}={}){
       cor = cor || (M.escuro(fill)?C.areia:C.mata);
       const icW = ic ? fs*1.45 : 0, tw = medir(txt,fs,peso) + txt.length*fs*ls;
       const w = Math.max(w0, up(tw + fs*padX*2 + icW)), h = up(fs*altura);
@@ -48,7 +48,7 @@ function Kx(G,P){
       out.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" fill="${fill}"/>`);
       const tx = x + (w - tw - icW)/2;
       if(ic) out.push(icone(ic, tx, y+h/2-fs*.55, fs*1.1, cor));
-      out.push(`<text x="${f2(tx+icW)}" y="${f2(y+h/2+fs*.36)}" font-family="Barlow" font-weight="${peso}" font-size="${f2(fs)}" letter-spacing="${f2(fs*ls)}" fill="${cor}">${esc(txt)}</text>`);
+      out.push(`<text x="${f2(tx+icW)}" y="${f2(y+h/2+fs*.36)}" font-family="Funnel Sans" font-weight="${peso}" font-size="${f2(fs)}" letter-spacing="${f2(fs*ls)}" fill="${cor}">${esc(txt)}</text>`);
       return livre ? {x,y,w,h} : k.reserva({x,y,w,h},0,true);
     },
     /* pilha de blocos (como o título da máquina), em degrau */
@@ -63,7 +63,7 @@ function Kx(G,P){
     texto(x,y,txt,{fs,cor,peso=600,ls=0,anchor='start'}={}){
       cor = cor===C.areia||!cor ? k.tinta : cor===C.pistache ? k.tinta2 : cor;
       const w = medir(txt,fs,peso) + txt.length*fs*ls;
-      out.push(`<text x="${f2(x)}" y="${f2(y+fs*.8)}" text-anchor="${anchor}" font-family="Barlow" font-weight="${peso}" font-size="${f2(fs)}" letter-spacing="${f2(fs*ls)}" fill="${cor}">${esc(txt)}</text>`);
+      out.push(`<text x="${f2(x)}" y="${f2(y+fs*.8)}" text-anchor="${anchor}" font-family="Funnel Sans" font-weight="${peso}" font-size="${f2(fs)}" letter-spacing="${f2(fs*ls)}" fill="${cor}">${esc(txt)}</text>`);
       const x0 = anchor==='end'?x-w:anchor==='middle'?x-w/2:x;
       return k.reserva({x:x0,y,w,h:fs*1.05});
     },
@@ -82,14 +82,14 @@ function Kx(G,P){
       const fs = Math.min(h*.16, cs*.9), lab = fs*1.6, gap = cs*.5;
       const tiers = [['OURO',2],['PRATA',1],['BRONZE',1]], tot = 4;
       out.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" fill="${fundo}"/>`);
-      out.push(`<text x="${f2(x+gap)}" y="${f2(y+gap+fs*.8)}" font-family="Barlow" font-weight="600" font-size="${f2(fs)}" letter-spacing="${f2(fs*.18)}" fill="${cor}" opacity=".7">PATROCÍNIO</text>`);
+      out.push(`<text x="${f2(x+gap)}" y="${f2(y+gap+fs*.8)}" font-family="Funnel Sans" font-weight="600" font-size="${f2(fs)}" letter-spacing="0" fill="${cor}" opacity=".7">PATROCÍNIO</text>`);
       let cx = x+gap; const iw = (w-gap*(tiers.length+1))/tot, ih = h-gap*2-lab-fs*1.4;
       tiers.forEach(([n,q])=>{
         const ww = iw*q;
         for(let i=0;i<q;i++){ const bx=cx+i*iw+(i?gap*.3:0), bw=iw-(q>1?gap*.3:0);
           out.push(`<rect x="${f2(bx)}" y="${f2(y+gap+lab)}" width="${f2(bw)}" height="${f2(ih)}" fill="none" stroke="${cor}" stroke-opacity=".28" stroke-width="${f2(Math.max(.4,h*.006))}" stroke-dasharray="${f2(fs*.5)} ${f2(fs*.4)}"/>`);
-          out.push(`<text x="${f2(bx+bw/2)}" y="${f2(y+gap+lab+ih/2+fs*.35)}" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="${f2(fs)}" fill="${cor}" opacity=".4">[logo]</text>`); }
-        out.push(`<text x="${f2(cx+ww/2)}" y="${f2(y+h-gap*.6)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(fs*.85)}" letter-spacing="${f2(fs*.2)}" fill="${cor}" opacity=".6">${n}</text>`);
+          out.push(`<text x="${f2(bx+bw/2)}" y="${f2(y+gap+lab+ih/2+fs*.35)}" text-anchor="middle" font-family="Funnel Sans" font-weight="500" font-size="${f2(fs)}" fill="${cor}" opacity=".4">[logo]</text>`); }
+        out.push(`<text x="${f2(cx+ww/2)}" y="${f2(y+h-gap*.6)}" text-anchor="middle" font-family="Funnel Sans" font-weight="600" font-size="${f2(fs*.85)}" letter-spacing="0" fill="${cor}" opacity=".6">${n}</text>`);
         cx += ww + gap;
       });
       return k.reserva({x,y,w,h},0,true);
@@ -188,7 +188,7 @@ const PECAS = [
      k.texto(lg.x+lg.w+cs*2, lg.y+cs, FEIRA.claim[0], {fs:s*.042, cor:C.areia, peso:700});
      k.texto(lg.x+lg.w+cs*2, lg.y+cs+s*.055, FEIRA.claim[1], {fs:s*.042, cor:C.areia, peso:700});
      k.texto(lg.x+lg.w+cs*2, lg.y+cs+s*.11, FEIRA.claim[2], {fs:s*.042, cor:C.pistache, peso:500});
-     const t = k.texto(x, lg.y+lg.h+cs*3, FEIRA.conceito, {fs:s*.04, cor:C.pistache, peso:500, ls:.08});
+     const t = k.texto(x, lg.y+lg.h+cs*3, FEIRA.conceito, {fs:s*.04, cor:C.pistache, peso:500, ls:0});
      const tema = k.bloco(x, t.y+t.h+cs*.5, FEIRA.tema, {fs:s*.16, fill:C.floresta, peso:700, altura:1.35, padX:.3});
      const p1 = k.bloco(x, tema.y+tema.h+cs*2, FEIRA.prova[0], {fs:s*.11, fill:C.lavanda, cor:C.mata, peso:700, altura:1.4, padX:.3});
      const p2 = k.bloco(x, p1.y+p1.h, FEIRA.prova[1], {fs:s*.035, fill:C.lavanda, cor:C.mata, w0:p1.w});
