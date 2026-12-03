@@ -70,12 +70,13 @@ const DEFAULT = {
   // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
-  frameEstilo:'reto', frameDissolve:3, frameSangra:false,   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
+  frameEstilo:'reto', frameDissolve:3, frameSangra:false,
+  galeria:false, galDens:.4, galLarg:0, galAlt:1, galFade:.5, galTrat:'cor', galSeed:0,   // várias fotos encaixadas nas colunas (largura 0 = automática)   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
   tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   entradaAb:'alterna', segAb:1, faixaY:.5, formaAb:1, soltosAb:1, quadroAb:7.5,
   pngEscala:2, dpi:150, tempo:0,
 };
-let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
+let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FOTOS_GAL = [], FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
 /* foto em "cover" com zoom e ponto de foco (fx, fy de 0 a 1); o <svg> aninhado recorta sem clipPath */
 const TRATAMENTOS = {cor:null, pb:['#000000','#FFFFFF'], verde:['#1E3320','#C9CE9C'], lavanda:['#1E3320','#CDB4E8']};
 function fotoCover(F,x,y,w,h,zoom=1,fx=.5,fy=.5,trat='cor'){
@@ -728,12 +729,36 @@ function abertura(P,G,r,uid,lay){
   return {defs:defs.join(''), body:`<g shape-rendering="crispEdges">${out.join('')}</g>`};
 }
 
+/* ───────── Fotos nas colunas: trechos das colunas viram foto, desbotando para a cor do fundo numa das pontas ─────────
+   Presas à grade do gerador; desviam do título, do logo e dos textos. As fotos se repetem em ciclo. */
+function galeria(P,G,lay,snapX,snapY,fundo,uid){
+  if(!P.galeria || !FOTOS_GAL.length) return {defs:'',body:''};
+  const u = snapX || G.W/16, uy = snapY || u, k = P.galLarg>0 ? Math.round(P.galLarg) : Math.max(1,Math.round((G.W/u)/10)), cw = u*k;
+  const r = rng(P.seed*7 + (P.galSeed||0)*1013 + 99), pad = u*.5, out = [];
+  const livre = (x,y,w,h) => !(lay.reserva||[]).some(R=>x<R.x+R.w+pad && x+w>R.x-pad && y<R.y+R.h+pad && y+h>R.y-pad);
+  const fade = Math.max(.05, P.galFade??.5), ida=`${uid}galA`, volta=`${uid}galB`;
+  const defs = [ida,volta].map((id,i)=>`<linearGradient id="${id}" x1="0" y1="${i}" x2="0" y2="${1-i}"><stop stop-color="${fundo}" stop-opacity=".97"/><stop offset="${f2(fade)}" stop-color="${fundo}" stop-opacity="0"/></linearGradient>`);
+  let n = 0;
+  for(let x=0; x<G.W; x+=cw){
+    let y = -Math.round(r()*2)*uy;
+    while(y < G.H){
+      const h = Math.max(uy, Math.round((1.1+r()*2)*cw*(P.galAlt??1)/uy)*uy), gap = Math.max(uy, Math.round((.4+r()*2.2)*cw/uy)*uy);
+      if(r() < P.galDens && livre(x,y,cw,h)){
+        const F = FOTOS_GAL[n++ % FOTOS_GAL.length];
+        out.push(fotoCover(F,x,y,cw,h,1,.5,.5,P.galTrat), `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(cw)}" height="${f2(h)}" fill="url(#${r()<.5?ida:volta})"/>`);
+      }
+      y += h + gap;
+    }
+  }
+  return {defs:defs.join(''), body:out.join('')};
+}
+
 /* ───────── Render ───────── */
 let UID = 0;
 function render(P, opts={}){
   if(opts.t!=null) P = {...P, _t:opts.t}; else if(P.tempo) P = {...P, _t:P.tempo};
   const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`; FUID = uid;
-  FOTO = opts.foto || null; FOTO_FUNDO = opts.fotoFundo || null; FOTO_FRAME = opts.fotoFrame || null;
+  FOTO = opts.foto || null; FOTO_FUNDO = opts.fotoFundo || null; FOTO_FRAME = opts.fotoFrame || null; FOTOS_GAL = opts.fotosGaleria || [];
   const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa'||P.modo==='abertura';
   const snapX = grade ? G.W/P.celulas : (['baixo','topo','espelho'].includes(P.orient) ? G.W/P.colunas : 0);
   const snapY = grade ? G.W/P.celulas : 0;
@@ -741,13 +766,14 @@ function render(P, opts={}){
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
   const fundo = P.modo==='mosaico' ? FUNDOS[P.fundoM] : FUNDOS[P.fundo];
   const gen = ({brotos, mosaico, hibrido, copa, abertura}[P.modo] || hibrido)(P,G,r,uid,lay);
+  const gal = galeria(P,G,lay,snapX,snapY,fundo,uid);
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
-    + `<defs>${gen.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
+    + `<defs>${gen.defs}${gal.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
     + `<g clip-path="url(#${uid}quadro)">`
     + (P.fundoFoto && FOTO_FUNDO ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
-    + `<g id="fundo-gerado">${gen.body}</g><g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
+    + `<g id="fundo-gerado">${gen.body}</g>${gal.body?`<g id="fotos-colunas">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
     + (opts.guias && G.b ? `<rect x="${G.b}" y="${G.b}" width="${G.box.w}" height="${G.box.h}" fill="none" stroke="#CDB4E8" stroke-width="${G.s*.002}" stroke-dasharray="${G.s*.01}"/>` : '')
     + `</svg>`;
 }

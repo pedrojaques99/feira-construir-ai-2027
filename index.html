@@ -160,6 +160,15 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .fz .mira{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--areia);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
 .fz .dica{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:rgba(14,22,15,.72);color:var(--fg);font-size:10px;pointer-events:none}
 .fzb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fz.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;min-height:0;cursor:default;border-style:solid;border-color:var(--line)}
+.fz.gal .gt{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--row)}
+.fz.gal .gt img{width:100%;height:100%;object-fit:cover;display:block}
+.fz.gal .gt button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:3px;background:rgba(14,22,15,.75);color:var(--fg);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
+.fz.gal .gt:hover button,.fz.gal .gt button:focus-visible{opacity:1}
+@media (hover:none){.fz.gal .gt button{opacity:1}}
+.fz.gal .gt button .i{width:12px;height:12px}
+.fz.gal .mais{display:flex;align-items:center;justify-content:center;color:var(--muted);border:1px dashed var(--line-2)}
+.fz.gal .mais:hover{color:var(--fg);border-color:var(--pistache)}
 #stage.solta{outline:2px dashed var(--pistache);outline-offset:-6px}
 .svvazio{font-size:11px;color:var(--dim);padding:2px 4px 4px;line-height:1.4}
 .bb.on{color:var(--pistache);background:rgba(201,206,156,.12)}
@@ -371,20 +380,25 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203f"></script>
+<script src="engine.js?v=20261203g"></script>
 <script>
 const {render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
 if(P.modo==='bio') P.modo='hibrido'; // a Biofilia saiu: links antigos abrem no Híbrido
 const UI = {tab:'fundo', cat:localStorage.getItem('maquina-cat')};
+const VARIACOES_ON = false; // grade de variações escondida a pedido; true religa o botão e o atalho V
 let SEL=null, EDIT=null;
 const MQ=matchMedia('(max-width:900px)'); let MOB=MQ.matches;
 const TOQUE_FINO=matchMedia('(pointer:coarse)').matches;
 // fotos: url (blob, leve no palco) e data (dataURL, vai no SVG, PNG e vídeo). Não entram no link.
-const FOTOS = {mosaico:null, fundo:null, frame:null};
-const IMG = exp => { const k=exp?'data':'url', g=n=>FOTOS[n]?{href:FOTOS[n][k],w:FOTOS[n].w,h:FOTOS[n].h}:null; return {foto:FOTOS.mosaico?.[k]||null, fotoFundo:g('fundo'), fotoFrame:g('frame')} };
+const FOTOS = {mosaico:null, fundo:null, frame:null}, GALERIA = []; // GALERIA: fotos nas colunas (várias)
+const IMG = exp => { const k=exp?'data':'url', g=n=>FOTOS[n]?{href:FOTOS[n][k],w:FOTOS[n].w,h:FOTOS[n].h}:null; return {foto:FOTOS.mosaico?.[k]||null, fotoFundo:g('fundo'), fotoFrame:g('frame'), fotosGaleria:GALERIA.map(f=>({href:f[k],w:f.w,h:f.h}))} };
 let FOTO_ALVO = 'mosaico';
-function pedeFoto(alvo){ FOTO_ALVO=alvo; $('#foto').value=''; $('#foto').click() }
+function pedeFoto(alvo){ FOTO_ALVO=alvo; const i=$('#foto'); i.multiple=alvo==='galeria'; i.value=''; i.click() }
+async function poeGaleria(files){ // várias fotos de uma vez, encaixadas nas colunas
+  const fs=[...files].filter(f=>/^image\//.test(f.type)); if(!fs.length){ toast('Solte imagens (JPG, PNG, WebP)'); return }
+  toast(`Preparando ${fs.length} foto${fs.length>1?'s':''}…`); const ok=[]; for(const f of fs){ try{ ok.push(await lerFoto(f)) }catch{} }
+  memo(); GALERIA.push(...ok); P.galeria=true; build(); draw(); toast(`${GALERIA.length} foto${GALERIA.length>1?'s':''} nas colunas`) }
 async function lerFoto(file){ // reduz a 3200 px no lado maior: leve para animar, nítida para imprimir até A3
   const bmp=await createImageBitmap(file), k=Math.min(1,3200/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
@@ -401,6 +415,19 @@ async function poeFoto(alvo,file){
   if(alvo==='fundo') Object.assign(P,{fundoFoto:true,fundoZoom:1,fundoFx:.5,fundoFy:.5});
   if(alvo==='frame') Object.assign(P,{frame:true,frameZoom:1,frameFx:.5,frameFy:.5});
   build(); draw(); toast(alvo==='frame'?'Foto no frame':alvo==='fundo'?'Foto de fundo aplicada':'Foto aplicada');
+}
+/* zona da galeria: solte várias; miniaturas com × para tirar */
+function zonaGaleria(){
+  const z=h('div',{class:'fz'+(GALERIA.length?' gal':''),role:'button',tabindex:0,'aria-label':'Fotos das colunas'});
+  z.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();z.classList.add('sobre')});
+  z.addEventListener('dragleave',()=>z.classList.remove('sobre'));
+  z.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();z.classList.remove('sobre');poeGaleria(e.dataTransfer.files)});
+  if(!GALERIA.length){ z.innerHTML=`${ic('images')}<span><b style="color:var(--fg)">Solte várias fotos aqui</b><br>ou clique para escolher</span>`;
+    z.onclick=()=>pedeFoto('galeria'); z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pedeFoto('galeria')}}; return z }
+  GALERIA.forEach((f,i)=>{const t=h('div',{class:'gt'}),x=h('button',{type:'button','aria-label':`Tirar foto ${i+1}`},ic('x'));
+    t.append(h('img',{src:f.url,alt:''}),x); x.onclick=e=>{e.stopPropagation();memo();URL.revokeObjectURL(f.url);GALERIA.splice(i,1);build();draw()}; z.append(t)});
+  const mais=h('button',{type:'button',class:'gt mais','aria-label':'Adicionar fotos'},ic('plus')); mais.onclick=e=>{e.stopPropagation();pedeFoto('galeria')}; z.append(mais);
+  return z;
 }
 /* zona de foto: vazia = clique ou solte; com foto = clique/arraste marca o foco */
 function zonaFoto(alvo,kx,ky){
@@ -429,7 +456,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
 function icons(){ window.lucide?.createIcons({attrs:{class:'i'}}); }
 
 /* ───────── estado ───────── */
-const ESTRUTURAL = new Set(['fundoFoto','frame','frameEstilo','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
+const ESTRUTURAL = new Set(['fundoFoto','frame','frameEstilo','galeria','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
 /* histórico (desfazer/refazer) */
 const HIST={pilha:[],futuro:[]};
 function memo(){const snap=JSON.stringify(P);if(HIST.pilha.at(-1)!==snap){HIST.pilha.push(snap);if(HIST.pilha.length>80)HIST.pilha.shift();HIST.futuro.length=0}pintaHist()}
@@ -820,6 +847,20 @@ function buildParams(){
     );
   }
 
+  if(UI.tab==='foto') pb.append(
+    grupo('Fotos nas colunas',['galeria','galDens','galLarg','galAlt','galFade','galTrat','galSeed'],
+      linha('ligar',seg('galeria',[[false,'Off'],[true,'On']])),
+      P.galeria ? zonaGaleria() : null,
+      P.galeria && GALERIA.length ? slider('galDens','quantidade',.05,1,.01,{unit:'%',mult:100}) : null,
+      P.galeria && GALERIA.length ? slider('galLarg','largura (0 = auto)',0,12,1,{unit:' cél.'}) : null,
+      P.galeria && GALERIA.length ? slider('galAlt','altura dos trechos',.4,3,.01,{unit:'×',dec:2}) : null,
+      P.galeria && GALERIA.length ? slider('galFade','desbotar',0,1,.01,{unit:'%',mult:100}) : null,
+      P.galeria && GALERIA.length ? linha('tom',seg('galTrat',[['cor',GS('linear-gradient(90deg,#C4643A,#E3C24C,#5F803B,#4C7DB0)'),'Cor'],['pb',GS('linear-gradient(90deg,#000,#fff)'),'P&B'],['verde',GS('linear-gradient(90deg,#1E3320,#C9CE9C)'),'Verde'],['lavanda',GS('linear-gradient(90deg,#1E3320,#CDB4E8)'),'Lavanda']])) : null,
+      P.galeria && GALERIA.length ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('shuffle')}Reposicionar`);
+        b.onclick=()=>{memo();P.galSeed=(P.galSeed||0)+1;sync();draw()}; return b})() : null,
+      P.galeria ? h('div',{class:'svvazio'},'Várias fotos encaixadas em trechos das colunas, desbotando para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null),
+  );
+
   if(UI.tab==='texto') pb.append(
     grupo('Conteúdo',['mostrarTexto','titulo','sub'],
       linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
@@ -870,7 +911,7 @@ function buildParams(){
 /* deck no estilo Blender: cada grupo vira uma aba, com ícone fixo na borda esquerda */
 const ICONE_GRUPO={'Gerador':'layout-grid','Hastes':'columns-3','Silhueta':'mountain','Grade':'grid-3x3','Blocos':'boxes','Célula':'square','Árvore':'tree-pine','Copa':'trees',
   'Tempo':'timer','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
-  'Foto de fundo':'image','Frame com foto':'frame','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
+  'Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
 const SECOES={fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
 function abasBlender(A,pb,modes,montar){
   const aba0=UI.tab, ger=grupo('Gerador',[],modes); ger.querySelector('.rs')?.remove();
@@ -923,8 +964,8 @@ function buildBar(){
   const cFig=h('button',{type:'button',class:'bb','aria-label':'Copiar SVG para colar no Figma'},`${ic('clipboard-copy')}Figma`); cFig.onclick=copiarSVG;
   const cPng=h('button',{type:'button',class:'bb','aria-label':'Copiar como PNG'},`${ic('image')}PNG`); cPng.onclick=copiarPNG;
   const exp=h('button',{type:'button',class:'bb cta','aria-haspopup':'menu'},`${ic('download')}Exportar`); exp.onclick=e=>{e.stopPropagation();abrirExport(exp)};
-  if(MOB){ $('#topo').append(undo,redo,h('span',{class:'dims',id:'dims'}),exp); bar.append(nova,seed,alea,anim,vars); return }
-  bar.append(undo,redo,h('div',{class:'sep'}),nova,seed,alea,anim,h('div',{class:'sep'}),vars,h('div',{class:'sep'}),cFig,cPng,h('span',{class:'dims',id:'dims'}),exp);
+  if(MOB){ $('#topo').append(undo,redo,h('span',{class:'dims',id:'dims'}),exp); bar.append(nova,seed,alea,anim,...(VARIACOES_ON?[vars]:[])); return } // Variações escondida (VARIACOES_ON)
+  bar.append(undo,redo,h('div',{class:'sep'}),nova,seed,alea,anim,...(VARIACOES_ON?[h('div',{class:'sep'}),vars]:[]),h('div',{class:'sep'}),cFig,cPng,h('span',{class:'dims',id:'dims'}),exp);
 }
 function abrirExport(btn){
   const box=$('#exp'); if(box.classList.contains('on')){box.classList.remove('on');return}
@@ -988,7 +1029,7 @@ async function exportPNG(){
   toast('Gerando PNG…'); const {blob,pw,ph}=await gerarPNG(); baixar(blob,nome('png')); toast(`PNG ${pw} × ${ph} px`);
 }
 
-/* ───────── variações ───────── */
+/* ───────── variações (escondida: VARIACOES_ON, no topo, religa botão e atalho V) ───────── */
 function variacoes(){
   const grid=$('#grid'), base=P.seed; grid.innerHTML='';
   for(let i=1;i<=12;i++){const s=(base+i*7919)%1000000, el=h('div',{class:'cell',role:'button',tabindex:0},render({...P,seed:s},{...IMG()})+`<span>semente ${s}</span>`);
@@ -1013,15 +1054,16 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();novaSeed()}
   if(e.key==='r'||e.key==='R'){aleatorio()}
   if(e.key==='a'||e.key==='A'){alternaAnim()}
-  if(e.key==='v'||e.key==='V'){const g=$('#grid');g.classList.contains('on')?g.classList.remove('on'):variacoes()}
+  if(VARIACOES_ON && (e.key==='v'||e.key==='V')){const g=$('#grid');g.classList.contains('on')?g.classList.remove('on'):variacoes()}
   if(e.key==='Escape'){$('#grid').classList.remove('on');$('#exp').classList.remove('on');selecionar(null)}
 });
-$('#foto').addEventListener('change',e=>{const f=e.target.files[0];if(f)poeFoto(FOTO_ALVO,f)});
-/* soltar foto na peça: em cima do frame vai para o frame; no resto vira foto de fundo */
+$('#foto').addEventListener('change',e=>{const fs=e.target.files;if(!fs.length)return; if(FOTO_ALVO==='galeria') poeGaleria(fs); else poeFoto(FOTO_ALVO,fs[0])});
+/* soltar foto na peça: em cima do frame vai para o frame; no resto vira foto de fundo; várias de uma vez vão para as colunas */
 addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();$('#stage').classList.toggle('solta',!!e.target.closest?.('#stage'))}});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#stage').classList.remove('solta')});
 addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();$('#stage').classList.remove('solta');
-  if(!e.target.closest?.('#stage'))return; const g=alvo(e); poeFoto(g?.dataset.el==='frame'?'frame':'fundo',e.dataTransfer.files[0])});
+  if(!e.target.closest?.('#stage'))return; if(e.dataTransfer.files.length>1){ poeGaleria(e.dataTransfer.files); return } // várias de uma vez: vão para as colunas
+  const g=alvo(e); poeFoto(g?.dataset.el==='frame'?'frame':'fundo',e.dataTransfer.files[0])});
 /* Ctrl+V com imagem: frame selecionado recebe; senão, foto de fundo */
 addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(!f)return;
   e.preventDefault(); poeFoto(SEL==='frame'?'frame':'fundo',f)});
