@@ -23,7 +23,7 @@ Iguais aos componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225): 
 
 ## Base do logo (aba Logo → Base)
 
-Para o logo não se perder no pattern ou na foto, ele ganha um bloco liso na grade, da cor dos blocos do título; a cor do logo se ajusta ao bloco. **Auto** liga a base no estilo Blocos (menos no Mosaico); **Bloco** força; **Sem** tira.
+Para o logo não se perder no pattern ou na foto, ele ganha um bloco liso na grade, da cor dos blocos do título; a cor do logo se ajusta ao bloco. Padrão **Sem**: pela marca, o logo fica solto sobre área lisa (regra do Figma 2027). **Bloco** força a base; **Auto** liga no estilo Blocos.
 
 ## Céu (aba Fundo → Cor)
 

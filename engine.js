@@ -62,7 +62,7 @@ const DEFAULT = {
   // layout
   titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', tamSelo:1, ceu:.7, mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
-  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto', logoBase:'auto',
+  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto', logoBase:'nenhuma',
   // export
   giroCel:.5, ritmoCel:.7, padraoCel:'cubo', letrasOn:false,
   vento:.5,
@@ -271,7 +271,7 @@ function layout(P,G,snapX,snapY){
     let faixa = [y0+dT.dy, y0+dT.dy+T.altura];
     if(P.sub && selos){
       const y = y0+T.altura+gap, it=[]; let w=0, yy=y;
-      itensS.forEach(t=>{ const S = selo(tipoSelo(t), t, x0, yy, fsSel, {claro:!escuro(fundo)}); it.push(S.svg); w=Math.max(w,S.w); yy+=S.h+fsSel*SELO.entre });
+      itensS.forEach(t=>{ const S = selo(tipoSelo(t), t, x0, yy, fsSel); it.push(S.svg); w=Math.max(w,S.w); yy+=S.h+fsSel*SELO.entre });
       const dS = grupo('sub',it,[{x:x0,y,w,h:subH,opaco:true}]);
       faixa = [Math.min(faixa[0],y+dS.dy), Math.max(faixa[1],y+dS.dy+subRow)];
     } else if(P.sub){
