@@ -39,8 +39,11 @@ function Kx(G,P){
     reserva(R,pad=0,opaco=false){ res.push({x:R.x-pad,y:R.y-pad,w:R.w+2*pad,h:R.h+2*pad,opaco}); return R },
     raw(svg){ out.push(svg) },
     /* bloco reto com texto (o idioma 2027); alinha: l | r | c (x é a borda/centro correspondente) */
-    largura(txt,{fs,peso=600,ls=0,ic=null,padX=.55,w0=0}={}){ return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
+    largura(txt,{fs,peso=600,ls=0,ic=null,padX=.55,w0=0}={}){ if(ic==='data'||ic==='local') return M.selo(ic,txt,0,0,fs).w; return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
     bloco(x,y,txt,{fs,fill=C.floresta,cor,peso=600,ls=0,ic=null,alinha='l',padX=.55,altura=1.9,w0=0,livre=false}={}){
+      if(ic==='data'||ic==='local'){ // data e local: sempre os selos do Figma 2027 (mesmo componente da máquina)
+        const hh = up(fs*M.SELO.d), S = M.selo(ic, txt, alinha==='l'?snap(x):x, snap(y)+(hh-fs*M.SELO.d)/2, fs, {alinha});
+        out.push(S.svg); const R={x:S.x,y:snap(y),w:S.w,h:hh}; return livre ? R : k.reserva(R,0,true); }
       cor = cor || (M.escuro(fill)?C.areia:C.mata);
       const icW = ic ? fs*1.45 : 0, tw = medir(txt,fs,peso) + txt.length*fs*ls;
       const w = Math.max(w0, up(tw + fs*padX*2 + icW)), h = up(fs*altura);
@@ -102,13 +105,13 @@ function Kx(G,P){
 /* pedaços que se repetem */
 function dataLocal(k,x,y,fs,{alinha='l',empilha=true,cores='claro'}={}){
   const fD = k.claro ? C.floresta : C.pistache, fL = k.claro ? C.mata : C.areia;
-  const tD=`${FEIRA.data} ${FEIRA.ano}`, tL=`${FEIRA.local}  |  ${FEIRA.cidade}`;
+  const tD=`${FEIRA.data} DE ${FEIRA.ano}`, tL=`${FEIRA.local} | ${FEIRA.cidade}`;
   if(!empilha && alinha==='c'){ const wa=k.largura(tD,{fs,ic:'data',peso:700}), wb=k.largura(tL,{fs,ic:'local'}), x0=x-(wa+wb+k.cs)/2;
     const a=k.bloco(x0,y,tD,{fs,fill:fD,ic:'data',peso:700}); const b=k.bloco(a.x+a.w+k.cs,y,tL,{fs,fill:fL,ic:'local'});
     return {x:a.x,y:a.y,w:b.x+b.w-a.x,h:a.h}; }
   const a = k.bloco(x,y,tD,{fs,fill:fD,ic:'data',alinha,peso:700});
-  const b = empilha ? k.bloco(x,a.y+a.h,`${FEIRA.local}  |  ${FEIRA.cidade}`,{fs,fill:fL,ic:'local',alinha,peso:600})
-                    : k.bloco(alinha==='r'?a.x-k.cs:a.x+a.w+k.cs,a.y,`${FEIRA.local}  |  ${FEIRA.cidade}`,{fs,fill:fL,ic:'local',alinha,peso:600});
+  const b = empilha ? k.bloco(x,a.y+a.h,tL,{fs,fill:fL,ic:'local',alinha,peso:600})
+                    : k.bloco(alinha==='r'?a.x-k.cs:a.x+a.w+k.cs,a.y,tL,{fs,fill:fL,ic:'local',alinha,peso:600});
   return {x:Math.min(a.x,b.x), y:a.y, w:Math.max(a.x+a.w,b.x+b.w)-Math.min(a.x,b.x), h:Math.max(a.y+a.h,b.y+b.h)-a.y};
 }
 const edicao = (k,x,y,fs,o={}) => k.bloco(x,y,FEIRA.edicao,{fs,fill:C.lavanda,cor:C.mata,peso:700,...o});

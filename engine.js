@@ -59,7 +59,7 @@ const DEFAULT = {
   // mosaico
   fundoM:'areia', celulas:32, densidade:.18, borda:.6, letras:.35, lavandaM:.12, fotoArea:'nenhuma', esporos:.55, alcance:.35,
   // layout
-  titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro, Balneário Camboriú', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
+  titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
   logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
   // export
@@ -112,6 +112,28 @@ function pick(r,w){const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=r()*tot
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2 = n => +n.toFixed(2);
 const ctx = document.createElement('canvas').getContext('2d');
+/* ───────── selos de data e local: os componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225) ─────────
+   Pílula Névoa (#D4DCCC) com texto Mata Atlântica (#2C4A2C) em Funnel Sans Bold, ícone num círculo Broto (#C9CE9C) à esquerda.
+   No local, o que vem antes da barra é Bold e o resto Regular. Medidas tiradas do Figma em proporção ao corpo do texto. */
+const ICO_SELO = {
+  data:{w:35.31,h:38.86,d:['M31.9743 19.4283C31.9743 18.7616 31.9724 18.1341 31.9703 17.5424H3.33628C3.3342 18.1341 3.33228 18.7616 3.33228 19.4283V22.9823C3.33228 26.3782 3.33421 28.758 3.57601 30.5559C3.81136 32.3058 4.24515 33.2532 4.9245 33.9321C5.60468 34.6117 6.55318 35.045 8.30273 35.2806C10.1004 35.5226 12.4804 35.5263 15.8763 35.5263C16.796 35.5263 17.5424 36.2728 17.5424 37.1925C17.5422 38.112 16.7958 38.8566 15.8763 38.8566C12.5742 38.8566 9.9306 38.8597 7.85923 38.5809C5.73987 38.2956 3.97271 37.6879 2.57113 36.2875C1.16905 34.8864 0.56074 33.1188 0.275693 30.9994C-0.00285073 28.928 0 26.2839 0 22.9823V19.4283C0 18.2341 0.00530251 17.1261 0.0179811 16.1C0.00814799 16.0268 0 15.9522 0 15.8763C0.0000143345 15.7829 0.0111882 15.6918 0.0259722 15.6026C0.0537123 14.0025 0.114207 12.6108 0.275693 11.4113C0.561002 9.29202 1.16891 7.5247 2.56913 6.12316C3.97023 4.72086 5.73971 4.11279 7.85923 3.82773C8.18577 3.78382 8.52675 3.74885 8.88208 3.71785V1.66614C8.88208 0.746432 9.62852 0 10.5482 0C11.4677 0.000325024 12.2124 0.746633 12.2124 1.66614V3.57401C13.3314 3.55667 14.5508 3.55403 15.8763 3.55403H19.4283C20.7536 3.55403 21.9735 3.55658 23.0922 3.57401V1.66614C23.0922 0.746432 23.8386 0 24.7584 0C25.6779 0.00019809 26.4225 0.746554 26.4225 1.66614V3.71985C26.7783 3.75094 27.1204 3.7857 27.4474 3.82972C29.5664 4.11508 31.334 4.72292 32.7354 6.12316C34.1372 7.52415 34.7439 9.2921 35.0289 11.4113C35.1903 12.6118 35.2531 14.0047 35.2806 15.6066C35.295 15.6945 35.3046 15.7843 35.3046 15.8763C35.3046 15.9529 35.2966 16.0281 35.2866 16.102C35.2992 17.1276 35.3046 18.235 35.3046 19.4283C35.3046 20.3477 34.5597 21.0939 33.6404 21.0944C32.7207 21.0944 31.9743 20.348 31.9743 19.4283ZM23.0922 8.77221V6.90429C22.0194 6.88731 20.8073 6.88431 19.4283 6.88431H15.8763C14.497 6.88431 13.2855 6.8874 12.2124 6.90429V8.77221C12.2119 9.69131 11.4674 10.436 10.5482 10.4363C9.62881 10.4363 8.88256 9.69151 8.88208 8.77221V7.06211C8.68236 7.08235 8.48942 7.10493 8.30273 7.13004C6.55258 7.36543 5.60544 7.79901 4.9265 8.47853C4.24696 9.15876 3.81356 10.1071 3.57801 11.8568C3.48502 12.5477 3.42818 13.3246 3.39221 14.2121H31.9144C31.8785 13.3239 31.8216 12.5462 31.7286 11.8548C31.4932 10.1047 31.0596 9.15745 30.3801 8.47853C29.6999 7.79904 28.7515 7.36558 27.0019 7.13004C26.8152 7.10491 26.6222 7.08237 26.4225 7.06211V8.77221C26.422 9.69139 25.6776 10.4361 24.7584 10.4363C23.8389 10.4363 23.0927 9.69151 23.0922 8.77221Z','M31.9753 30.0891C31.9753 28.6463 31.4013 27.2616 30.3811 26.2414C29.3611 25.2215 27.9778 24.6494 26.5354 24.6492C25.0926 24.6492 23.7079 25.2212 22.6877 26.2414C21.6675 27.2616 21.0955 28.6463 21.0955 30.0891C21.0957 31.5315 21.6678 32.9148 22.6877 33.9348C23.7079 34.955 25.0926 35.529 26.5354 35.529C27.9778 35.5288 29.3611 34.9548 30.3811 33.9348C31.4011 32.9148 31.9751 31.5315 31.9753 30.0891ZM24.8692 27.0105C24.8692 26.0908 25.6157 25.3444 26.5354 25.3444C27.4547 25.3449 28.1995 26.0911 28.1995 27.0105V29.1042L29.592 29.8753C30.3965 30.3206 30.6863 31.3341 30.2413 32.1388C29.7961 32.9434 28.7844 33.2349 27.9798 32.7901L25.7283 31.5455C25.1985 31.2523 24.8696 30.6946 24.8692 30.0891V27.0105ZM35.3056 30.0891C35.3054 32.4149 34.381 34.6456 32.7365 36.2902C31.0919 37.9347 28.8611 38.8591 26.5354 38.8593C24.2093 38.8593 21.9771 37.935 20.3323 36.2902C18.6878 34.6456 17.7634 32.4148 17.7632 30.0891C17.7632 27.763 18.6875 25.5308 20.3323 23.886C21.9771 22.2412 24.2093 21.3169 26.5354 21.3169C28.8611 21.3171 31.0919 22.2415 32.7365 23.886C34.3812 25.5308 35.3056 27.763 35.3056 30.0891Z']},
+  local:{w:27.28,h:35.3,d:['M24.0677 13.6384C24.0676 7.87889 19.3979 3.20903 13.6384 3.20903C7.87899 3.2092 3.2092 7.87899 3.20903 13.6384C3.20903 18.2844 5.92123 22.9341 8.86778 26.5682C10.316 28.3543 11.7688 29.8303 12.8596 30.8606C13.1467 31.1318 13.4096 31.3716 13.6384 31.577C13.8673 31.3715 14.1299 31.1319 14.4172 30.8606C15.508 29.8304 16.9608 28.3543 18.409 26.5682C21.3556 22.9341 24.0677 18.2844 24.0677 13.6384ZM27.2787 13.6384C27.2787 19.422 23.9722 24.8015 20.9017 28.5885C19.3418 30.5124 17.7864 32.0944 16.621 33.1951C16.0373 33.7464 15.5492 34.1799 15.2039 34.4776C15.0311 34.6265 14.8935 34.7419 14.7979 34.8211C14.7502 34.8606 14.7129 34.8915 14.6866 34.9129C14.6735 34.9236 14.6629 34.9322 14.6554 34.9383C14.6517 34.9412 14.6479 34.9442 14.6456 34.9461L14.6437 34.948H14.6417C14.1289 35.3582 13.4274 35.4097 12.8674 35.1022L12.6351 34.948L12.6312 34.9461C12.6288 34.9442 12.6252 34.9413 12.6214 34.9383C12.6139 34.9322 12.6033 34.9235 12.5902 34.9129C12.5638 34.8914 12.5266 34.8606 12.4789 34.8211C12.3833 34.7419 12.2457 34.6265 12.0729 34.4776C11.7276 34.1799 11.2393 33.7463 10.6558 33.1951C9.49037 32.0945 7.93488 30.5122 6.37512 28.5885C3.30465 24.8015 0 19.4219 0 13.6384C0.000164848 6.10613 6.10613 0.000165358 13.6384 0C21.1708 0 27.2786 6.10602 27.2787 13.6384Z','M16.8488 13.638C16.8488 13.2168 16.766 12.7995 16.6048 12.4103C16.4435 12.021 16.2059 11.6678 15.9079 11.3699C15.61 11.072 15.2568 10.8342 14.8675 10.673C14.4784 10.5119 14.0609 10.429 13.6397 10.429C12.7888 10.429 11.9733 10.7681 11.3716 11.3699C10.7699 11.9716 10.4307 12.7871 10.4307 13.638C10.4307 14.489 10.7699 15.3045 11.3716 15.9062C11.9733 16.5079 12.7888 16.847 13.6397 16.8471C14.061 16.8471 14.4784 16.7642 14.8675 16.6031C15.2568 16.4418 15.61 16.2042 15.9079 15.9062C16.2059 15.6083 16.4435 15.2551 16.6048 14.8658C16.7659 14.4766 16.8488 14.0593 16.8488 13.638ZM20.0578 13.638C20.0578 14.4807 19.8922 15.3151 19.5698 16.0936C19.2473 16.8724 18.7741 17.5803 18.1781 18.1764C17.582 18.7724 16.8741 19.2455 16.0953 19.5681C15.3168 19.8905 14.4824 20.0561 13.6397 20.0561C11.9374 20.0561 10.3051 19.3801 9.10142 18.1764C7.89776 16.9726 7.22168 15.3403 7.22168 13.638C7.22171 11.9357 7.89771 10.3034 9.10142 9.09971C10.3051 7.896 11.9374 7.22 13.6397 7.21997C14.4824 7.21997 15.3168 7.38561 16.0953 7.70796C16.874 8.03051 17.5821 8.50374 18.1781 9.09971C18.7741 9.69575 19.2473 10.4037 19.5698 11.1825C19.8922 11.961 20.0578 12.7953 20.0578 13.638Z']},
+};
+const SELO = {pilula:'#D4DCCC', icone:'#C9CE9C', tinta:'#2C4A2C', d:2.41, h:2.17, padL:2.95, padR:1.18, entre:.38}; // proporções do Figma (corpo = 1)
+const tipoSelo = t => /\d/.test(t) ? 'data' : 'local';
+/* um selo: tipo 'data' | 'local'; x é a borda esquerda (alinha 'l'), direita ('r') ou centro ('c'); y é o topo */
+function selo(tipo,txt,x,y,fs,{alinha='l'}={}){
+  const T = String(txt).toUpperCase().replace(/\s*\|\s*/g,' | ').trim();
+  const partes = tipo==='local' && T.includes('|') ? [[T.slice(0,T.indexOf('|')).trim(),700],[' '+T.slice(T.indexOf('|')),400]] : [[T,700]];
+  const tw = partes.reduce((a,[t,p])=>a+medir(t,fs,p),0), d = fs*SELO.d, ph = fs*SELO.h, w = fs*SELO.padL + tw + fs*SELO.padR;
+  if(alinha==='r') x -= w; else if(alinha==='c') x -= w/2;
+  const I = ICO_SELO[tipo], ih = fs*(tipo==='data'?1.34:1.22), k = ih/I.h, iw = I.w*k;
+  const svg = `<g class="selo"><rect x="${f2(x)}" y="${f2(y+(d-ph)/2)}" width="${f2(w)}" height="${f2(ph)}" rx="${f2(ph/2)}" fill="${SELO.pilula}"/>`
+    + `<circle cx="${f2(x+d/2)}" cy="${f2(y+d/2)}" r="${f2(d/2)}" fill="${SELO.icone}"/>`
+    + `<g transform="translate(${f2(x+d/2-iw/2)} ${f2(y+d/2-ih/2)}) scale(${(+k).toFixed(5)})" fill="${SELO.tinta}">${I.d.map(p=>`<path d="${p}" fill-rule="evenodd"/>`).join('')}</g>`
+    + `<text x="${f2(x+fs*SELO.padL)}" y="${f2(y+d/2+fs*.36)}" font-family="Funnel Sans" font-size="${f2(fs)}" letter-spacing="0" fill="${SELO.tinta}">${partes.map(([t,p])=>`<tspan font-weight="${p}">${esc(t)}</tspan>`).join('')}</text></g>`;
+  return {svg, x, y, w, h:d};
+}
 function medir(txt,fs,peso=600){ctx.font=`${peso} ${fs}px "Funnel Sans"`;return ctx.measureText(txt).width}
 
 /* ───────── Geometria do formato ───────── */
@@ -215,10 +237,11 @@ function layout(P,G,snapX,snapY){
     fs = Math.min(fs, util/(maior + (blocos?.64+.5:0)));
     const fsS = fs*.3;
     const lh = blocos ? fs*1.22 : fs*1.02, rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
+    const selos = (P.subEstilo||'selos')==='selos', itensS = String(P.sub||'').split(/\s*·\s*/).filter(Boolean), fsSel = fs*.27;
     const subW = medir(P.sub.toUpperCase(),fsS,500);
-    const subH = P.sub ? (blocos ? fsS*2.4 : fsS*1.6) : 0;
+    const subH = !P.sub ? 0 : selos ? itensS.length*fsSel*SELO.d + (itensS.length-1)*fsSel*SELO.entre : (blocos ? fsS*2.4 : fsS*1.6);
     const subRow = snapY && subH ? Math.ceil(subH/snapY)*snapY : subH;
-    const gap = blocos ? 0 : fs*.35;
+    const gap = selos && P.sub ? (snapY ? Math.max(snapY, Math.ceil(fs*.25/snapY)*snapY) : fs*.25) : blocos ? 0 : fs*.35;
     const altura = linhas.length*rowH + (P.sub ? gap+subRow : 0);
     let pos = P.textoPos;
     if(pos==='auto') pos = P.modo!=='mosaico' ? ({baixo:'topo',topo:'base',espelho:'centro',esquerda:'topo',direita:'topo'})[P.orient] : 'base';
@@ -231,7 +254,12 @@ function layout(P,G,snapX,snapY){
     const T = linhasEmBloco(linhas,x0,y0,fs,true);
     const dT = grupo('titulo',T.items,T.rects);
     let faixa = [y0+dT.dy, y0+dT.dy+T.altura];
-    if(P.sub){
+    if(P.sub && selos){
+      const y = y0+T.altura+gap, it=[]; let w=0, yy=y;
+      itensS.forEach(t=>{ const S = selo(tipoSelo(t), t, x0, yy, fsSel); it.push(S.svg); w=Math.max(w,S.w); yy+=S.h+fsSel*SELO.entre });
+      const dS = grupo('sub',it,[{x:x0,y,w,h:subH,opaco:true}]);
+      faixa = [Math.min(faixa[0],y+dS.dy), Math.max(faixa[1],y+dS.dy+subRow)];
+    } else if(P.sub){
       const y = y0+T.altura+gap;
       const sf = blocos ? (P.bloco==='oliva'?C.pistache:C.oliva) : null;
       let w = subW + (blocos ? fsS*1.6 : 0); if(snapX) w = Math.ceil(w/snapX)*snapX;
@@ -796,5 +824,5 @@ function render(P, opts={}){
     + `</svg>`;
 }
 
-window.Maquina = {ordemCamadas, DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
+window.Maquina = {selo, tipoSelo, SELO, ordemCamadas, DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
 })();

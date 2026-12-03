@@ -431,7 +431,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203m"></script>
+<script src="engine.js?v=20261203n"></script>
 <script>
 const {ordemCamadas, desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -1028,10 +1028,11 @@ function buildParams(){
   );
 
   if(UI.tab==='texto') pb.append(
-    grupo('Conteúdo',['mostrarTexto','titulo','sub'],
+    grupo('Conteúdo',['mostrarTexto','titulo','sub','subEstilo'],
       linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
       P.mostrarTexto ? texto('titulo','Título — Enter quebra a linha',2) : null,
-      P.mostrarTexto ? texto('sub','Linha de apoio (data · local)') : null),
+      P.mostrarTexto ? texto('sub','Data · local (separe com ·; no local, antes da | sai em negrito)') : null,
+      P.mostrarTexto && P.sub ? linha('data e local',seg('subEstilo',[['selos','Selos'],['linha','Linha']])) : null),
     P.mostrarTexto ? grupo('Estilo',['estilo','bloco','pesoTitulo','tamTitulo','margem'],
       linha('título',seg('estilo',[['blocos','Em blocos'],['livre','Livre']])),
       P.estilo==='blocos' ? amostras('bloco','cor do bloco',[['floresta','Verde Floresta'],['mata','Verde Mata'],['oliva','Verde Oliva'],['pistache','Pistache'],['lavanda','Lavanda'],['areia','Areia']]) : null,
