@@ -117,8 +117,8 @@ h2 i{font-style:normal;color:var(--dim);font-weight:500}
 <div id="toast" role="status"></div>
 <div id="editor" role="dialog" aria-modal="true" aria-label="Editar peça"><div class="pane"></div></div>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261202e"></script>
-<script src="pecas.js?v=20261202c"></script>
+<script src="engine.js?v=20261203f"></script>
+<script src="pecas.js?v=20261203f"></script>
 <script>
 const {PECAS, TEMAS, renderPeca, preparar} = Kit, M = Maquina;
 const $ = s => document.querySelector(s);
@@ -130,13 +130,13 @@ const sem = p => ESTADO.seed + (SEMP[p.id]||0);
 const AJ = JSON.parse(localStorage.getItem('kit-ajustes')||'{}');
 const aj = (p,t) => (AJ[p.id]||{})[t] || {};
 const salvaAj = () => localStorage.setItem('kit-ajustes',JSON.stringify(AJ));
-const ESTADO = {tema: new URLSearchParams(location.search).get('tema') || 'ambos', seed: +(new URLSearchParams(location.search).get('seed')) || 2027};
+const ESTADO = {tema: ['hibrido','copa','ambos'].includes(new URLSearchParams(location.search).get('tema')) ? new URLSearchParams(location.search).get('tema') : 'ambos', seed: +(new URLSearchParams(location.search).get('seed')) || 2027};
 
 /* tamanho do preview: altura-alvo por proporção, sem estourar a largura */
 function caixa(f){ const r=f.w/f.h; let hh = r>3 ? 120 : r>1.4 ? 200 : r>.9 ? 230 : 330; let w = hh*r;
   const pad = innerWidth<=640 ? 24 : 40, n = ESTADO.tema==='ambos' ? (innerWidth<=640?1:3) : 1;
   const max = Math.min((innerWidth-pad-(n-1)*8)/n, 980); if(w>max){ w=max; hh=w/r } return [Math.floor(w), Math.floor(hh)] }
-const temas = () => ESTADO.tema==='ambos' ? ['hibrido','copa','bio'] : [ESTADO.tema];
+const temas = () => ESTADO.tema==='ambos' ? ['hibrido','copa'] : [ESTADO.tema];
 
 function montar(){
   const main=$('#main'); main.innerHTML='';
@@ -170,7 +170,7 @@ function desenhar(v){ const p=PECAS.find(x=>x.id===v.dataset.peca), t=v.dataset.
   requestAnimationFrame(()=>{ v.innerHTML = renderPeca(p,t,sem(p),{},aj(p,t)) + (ESTADO.tema==='ambos'?`<span class="tag">${TEMAS[t].nome.toUpperCase()}</span>`:'') }) }
 
 function pintaTema(){ const box=$('#tema'); box.innerHTML=''; const ind=h('span',{class:'ind'}); box.append(ind);
-  [['hibrido','Híbrido'],['copa','Copa'],['bio','Ramos'],['ambos','Lado a lado']].forEach(([v,n])=>{ const b=h('button',{type:'button',role:'radio','aria-checked':ESTADO.tema===v},n);
+  [['hibrido','Híbrido'],['copa','Copa'],['ambos','Lado a lado']].forEach(([v,n])=>{ const b=h('button',{type:'button',role:'radio','aria-checked':ESTADO.tema===v},n);
     b.onclick=()=>{ESTADO.tema=v;sincUrl();pintaTema();montar()}; box.append(b);
     if(ESTADO.tema===v) requestAnimationFrame(()=>{ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`}) });
   $('#seedv').textContent=ESTADO.seed }
@@ -186,7 +186,6 @@ const CONTROLES = {
   copa:[['Célula',[['celForma','forma',['quadrado','Quadrado'],['vertical','Vertical'],['horizontal','Horiz.'],['misto','Misto']],['celTam','tamanho',.4,3,.01],['celComp','comprimento da ripa',2,10,1],['celVao','vão',0,.4,.01]]],
         ['Árvore',[['arvTam','tamanho',.3,1.8,.01],['arvPos','posição',['auto','Auto'],['manual','Manual']],['arvX','horizontal',0,1,.01,['arvPos','manual']],['arvY','altura da copa',0,1,.01,['arvPos','manual']],['arvores','bosque (0 = uma árvore)',0,1,.01]]],
         ['Copa',[['abertura','abertura da copa',.1,1,.01],['galhos','galhos',0,1,.01],['aneis','anéis entre galhos',0,1,.01],['folhagem','folhagem',0,1,.01],['esporos','blocos soltos',0,1,.01],['alcance','alcance',.05,.8,.01],...LETRAS('colunas de letras')]]],
-  bio:[['Ramos',[['ramos','ramificação',0,1,.01],['vento','balanço',0,1,.01],['celulas','grade das folhas (menos = maiores)',12,80,1],...LETRAS('clareiras com letras')]]],
 };
 const FUNDOS_OP=[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']];
 let EDT=null;
@@ -223,7 +222,7 @@ function pintaEditor(){
   const prev=h('div',{class:'prev'}); prev.append(h('div',{style:'width:'+Math.round(w)+'px;height:'+Math.round(hh)+'px'}));
   const corpo=h('div',{class:'corpo'});
   const gT=h('section',{class:'grp'},'<h4>Tema</h4>'), seg=h('div',{class:'seg',style:'width:100%'}), ind=h('span',{class:'ind'}); seg.append(ind);
-  [['hibrido','Híbrido'],['copa','Copa'],['bio','Ramos']].forEach(([v,n])=>{ const b=h('button',{type:'button',role:'radio','aria-checked':t===v},n);
+  [['hibrido','Híbrido'],['copa','Copa']].forEach(([v,n])=>{ const b=h('button',{type:'button',role:'radio','aria-checked':t===v},n);
     b.onclick=()=>{EDT.t=v;pintaEditor()}; seg.append(b); if(t===v) requestAnimationFrame(()=>{ind.style.width=b.offsetWidth+'px';ind.style.transform='translateX('+b.offsetLeft+'px)'}) });
   gT.append(seg); corpo.append(gT);
   CONTROLES[t].forEach(([titulo,ks])=>{ const g=h('section',{class:'grp'},'<h4>'+titulo+'</h4>'), rows=h('div',{class:'rows'});
@@ -258,7 +257,7 @@ async function fontCSS(){ if(FONT) return FONT;
     return `@font-face{font-family:'Funnel Sans';font-weight:${b.match(/font-weight:\s*([\d ]+)/)[1].trim()};src:url(data:font/woff2;base64,${btoa(bin)}) format('woff2')}`}));
   return FONT=faces.join('') }
 const temaUnico = () => ESTADO.tema==='ambos' ? 'hibrido' : ESTADO.tema;
-const nome = (p,t,ext) => `construir-ai-2027_${p.id}_${t==='bio'?'ramos':t}_${sem(p)}.${ext}`;
+const nome = (p,t,ext) => `construir-ai-2027_${p.id}_${t}_${sem(p)}.${ext}`;
 function baixar(blob,n){ const a=h('a'); a.href=URL.createObjectURL(blob); a.download=n; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000) }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),2000) }
 const svgExport = (p,t) => renderPeca(p,t,sem(p),{export:true},aj(p,t));

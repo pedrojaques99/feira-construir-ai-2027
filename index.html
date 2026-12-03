@@ -371,10 +371,11 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203e"></script>
+<script src="engine.js?v=20261203f"></script>
 <script>
 const {render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
+if(P.modo==='bio') P.modo='hibrido'; // a Biofilia saiu: links antigos abrem no Híbrido
 const UI = {tab:'fundo', cat:localStorage.getItem('maquina-cat')};
 let SEL=null, EDIT=null;
 const MQ=matchMedia('(max-width:900px)'); let MOB=MQ.matches;
@@ -439,8 +440,8 @@ function pintaHist(){const u=$('#undo'),r=$('#redo');if(u)u.disabled=!HIST.pilha
 /* aleatório: faixas curadas para o resultado continuar na marca */
 const ALEA={
   orient:['baixo','baixo','baixo','baixo','topo','espelho','esquerda','direita'],
-  esporos:[.3,.8], alcance:[.2,.5], vento:[.2,.9], ramos:[.3,.85], arvores:r=>r()<.8?0:+(.15+r()*.15).toFixed(2), abertura:[.55,.9], galhos:[.3,.9], aneis:[.3,1], folhagem:[.65,1], arvTam:[.8,1.4], celTam:[.8,1.5], celForma:r=>['vertical','horizontal','misto','misto','quadrado'][Math.floor(r()*5)], celComp:[2,7], celVao:[.06,.2], animCopa:['vento','crescer','respirar','seiva','queda','montar','giro'], giroCel:[.3,.9], ritmoCel:[.25,.9], padraoCel:['cubo','cubo','cubo','onda','centro','aleatorio'], niveis:[5,10,1], colunas:[10,30,1], desloc:[.4,.65], degrau:[.18,.42], brilho:[.35,.65], ritmo:[.2,.9], jitter:[.04,.18],
-  tonsAb:['verdes','verdes','verdes','lavanda','claros','escuros'], faixaAb:[.7,1.3], balancoAb:[.3,.8], tamLogoAb:[.8,1.15],
+  esporos:[.3,.8], alcance:[.2,.5], vento:[.2,.9], arvores:r=>r()<.8?0:+(.15+r()*.15).toFixed(2), abertura:[.55,.9], galhos:[.3,.9], aneis:[.3,1], folhagem:[.65,1], arvTam:[.8,1.4], celTam:[.8,1.5], celForma:r=>['vertical','horizontal','misto','misto','quadrado'][Math.floor(r()*5)], celComp:[2,7], celVao:[.06,.2], animCopa:['vento','crescer','respirar','seiva','queda','montar','giro'], giroCel:[.3,.9], ritmoCel:[.25,.9], padraoCel:['cubo','cubo','cubo','onda','centro','aleatorio'], niveis:[5,10,1], colunas:[10,30,1], desloc:[.4,.65], degrau:[.18,.42], brilho:[.35,.65], ritmo:[.2,.9], jitter:[.04,.18],
+  tonsAb:['verdes','verdes','verdes','lavanda','claros','escuros'], entradaAb:['alterna','alterna','cima','baixo','aleatorio'], segAb:[.6,1.6], faixaY:[.4,.6], formaAb:[.4,1.6], soltosAb:[.5,1.6], faixaAb:[.7,1.3], balancoAb:[.3,.8], tamLogoAb:[.8,1.15],
   par:['original','original','original','pistache','salvia','lavanda','floresta'],
   altMin:[.35,.7], altMax:[.75,1], fundo:['mata','mata','mata','floresta','floresta','areia','salvia'],
   lavanda:r=>r()<.7?0:+(.05+r()*.2).toFixed(2),
@@ -463,8 +464,7 @@ const CHAVES_MODO={brotos:['orient','niveis','colunas','desloc','degrau','ritmo'
   mosaico:['celulas','densidade','borda','letras','lavandaM','fundoM','giroCel','ritmoCel','padraoCel'],
   hibrido:['celulas','altMin','altMax','ritmo','fundo','par','brilho','esporos','alcance','letras','giroCel','ritmoCel','padraoCel'],
   copa:['arvTam','celTam','celForma','celComp','celVao','arvores','abertura','galhos','aneis','folhagem','esporos','alcance','animCopa','fundo','par','brilho'],
-  bio:['ramos','vento','celulas','giroCel','padraoCel','ritmoCel','letras','fundo','par','brilho'],
-  abertura:['celulas','balancoAb','faixaAb','tamLogoAb','fundo','tonsAb']};
+  abertura:['celulas','balancoAb','faixaAb','tamLogoAb','fundo','tonsAb','entradaAb','segAb','faixaY','formaAb','soltosAb']};
 function aleatorio(){memo();sorteia([...CHAVES_MODO[P.modo],'estilo','bloco','textoPos','tamTitulo','margem','logoPos','tamLogo']);
   P.mov={};P.seed=Math.floor(Math.random()*1e6);build();draw()}
 
@@ -659,7 +659,7 @@ function buildParams(){
   const A=$('#params'); A.innerHTML=''; A.dataset.tab=UI.tab; A.classList.toggle('dk',!MOB);
   A.append(botaoDobra('params','panel-right-close','Recolher parâmetros'));
   const ph=h('div',{class:'ph'}), modes=h('div',{class:'modes',role:'radiogroup','aria-label':'Gerador'});
-  [['brotos','Brotos'],['mosaico','Mosaico'],['hibrido','Híbrido'],['copa','Copa'],['bio','Biofilia'],['abertura','Abertura']].forEach(([v,n])=>{const b=h('button',{type:'button',class:'mode',role:'radio','aria-checked':P.modo===v,'data-m':v},`<span>${n}</span>`);
+  [['brotos','Brotos'],['mosaico','Mosaico'],['hibrido','Híbrido'],['copa','Copa'],['abertura','Abertura']].forEach(([v,n])=>{const b=h('button',{type:'button',class:'mode',role:'radio','aria-checked':P.modo===v,'data-m':v},`<span>${n}</span>`);
     b.onclick=()=>set('modo',v); modes.append(b)});
   const tabs=h('div',{class:'tabs'});
   const T={tab:UI.tab}; // segmentado de abas não é parâmetro: usa objeto próprio
@@ -749,33 +749,22 @@ function buildParams(){
       slider('brilho','brilho',0,1,.01,{unit:'%',mult:100})),
   );
 
-  if(UI.tab==='fundo' && P.modo==='bio') pb.append(
-    grupo('Ramos',['ramos','vento'],
-      slider('ramos','ramificação',0,1,.01,{unit:'%',mult:100}),
-      slider('vento','balanço',0,1,.01,{unit:'%',mult:100})),
-    grupo('Folhas',['celulas','giroCel','padraoCel','ritmoCel','letrasOn','letras'],
-      slider('celulas','grade das folhas',12,80,1),
-      slider('giroCel','intensidade do giro',0,1,.01,{unit:'%',mult:100}),
-      linha('padrão',seg('padraoCel',PADRAO_CEL())),
-      slider('ritmoCel','giros por segundo',.05,2,.01,{unit:'/s',dec:2}),
-      linha('letras',seg('letrasOn',[[false,'Off'],[true,'On']])),
-      P.letrasOn!==false ? slider('letras','clareiras com letras',0,1,.01,{unit:'%',mult:100}) : null),
-    grupo('Movimento',['vel'], slider('vel','velocidade',0,2,.01,{unit:'×',dec:2})),
-    grupo('Cor',['fundo','par','brilho','lavanda'],
-      amostras('fundo','fundo',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
-      linha('cores',pares()),
-      slider('brilho','brilho',0,1,.01,{unit:'%',mult:100}),
-      slider('lavanda','lavanda',0,.6,.01,{unit:'%',mult:100})),
-  );
-
   if(UI.tab==='fundo' && P.modo==='abertura') pb.append(
-    grupo('Hastes',['celulas','balancoAb','velAb'],
+    grupo('Hastes',['celulas','entradaAb','segAb','balancoAb'],
       slider('celulas','pixels na largura',12,80,1),
-      slider('balancoAb','balanço das hastes',0,1,.01,{unit:'%',mult:100}),
-      slider('velAb','velocidade (1× = 8 s)',.5,2,.01,{unit:'×',dec:2})),
-    grupo('Faixa e logo',['faixaAb','tamLogoAb'],
+      linha('entrada',seg('entradaAb',[['alterna',GLIFO.espelho,'Alternando'],['cima',GLIFO.topo,'De cima'],['baixo',GLIFO.baixo,'De baixo'],['aleatorio',GLIFO.pAleat,'Aleatório']])),
+      slider('segAb','comprimento dos segmentos',.4,3,.01,{unit:'×',dec:2}),
+      slider('balancoAb','balanço das hastes',0,1,.01,{unit:'%',mult:100})),
+    grupo('Faixa e logo',['faixaAb','faixaY','formaAb','soltosAb','tamLogoAb'],
       slider('faixaAb','altura da faixa',.4,1.6,.01,{unit:'%',mult:100}),
+      slider('faixaY','posição da faixa',.15,.85,.01,{unit:'%',mult:100}),
+      slider('formaAb','forma orgânica',0,2,.01,{unit:'%',mult:100}),
+      slider('soltosAb','pixels soltos',0,2,.01,{unit:'%',mult:100}),
       slider('tamLogoAb','tamanho do logo',.4,1.4,.01,{unit:'×',dec:2})),
+    grupo('Tempo',['velAb','quadroAb'],
+      slider('velAb','velocidade (1× = 8 s)',.5,2,.01,{unit:'×',dec:2}),
+      slider('quadroAb','quadro parado',2,8,.05,{unit:' s',dec:2}),
+      h('div',{class:'svvazio'},'O quadro parado é o que aparece com a animação pausada e sai no PNG e no SVG.')),
     grupo('Cor',['fundo','tonsAb'],
       amostras('fundo','faixa',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
       linha('hastes',seg('tonsAb',[['verdes',GS('linear-gradient(90deg,#D4DCCC,#ADB85C,#5F803B,#3F5E28)'),'Verdes'],['lavanda',GS('linear-gradient(90deg,#DFD1EE,#CDB4E8,#9C8AAE,#C9CE9C)'),'Lavanda'],['claros',GS('linear-gradient(90deg,#F1EEE6,#D4DCCC,#C9CE9C,#CDB4E8)'),'Claros'],['escuros',GS('linear-gradient(90deg,#1E3320,#2C4A2C,#3F5E28,#879760)'),'Escuros']]))),
@@ -880,7 +869,7 @@ function buildParams(){
 
 /* deck no estilo Blender: cada grupo vira uma aba, com ícone fixo na borda esquerda */
 const ICONE_GRUPO={'Gerador':'layout-grid','Hastes':'columns-3','Silhueta':'mountain','Grade':'grid-3x3','Blocos':'boxes','Célula':'square','Árvore':'tree-pine','Copa':'trees',
-  'Ramos':'git-branch','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
+  'Tempo':'timer','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
   'Foto de fundo':'image','Frame com foto':'frame','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
 const SECOES={fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
 function abasBlender(A,pb,modes,montar){
@@ -1209,7 +1198,7 @@ $('#sel').addEventListener('pointerup',()=>{ if(RZ){RZ=null;build();draw()} });
 const SALVOS={lista:[],remoto:false,nomeando:null};
 const CHAVES_ESTILO=['modo','orient','colunas','desloc','degrau','altMin','altMax','niveis','ritmo','jitter','vel','fundo','par','brilho','lavanda',
   'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','tamLogo','seed',
-  'giroCel','ritmoCel','padraoCel','letrasOn','ramos','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb'];
+  'giroCel','ritmoCel','padraoCel','letrasOn','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb','entradaAb','segAb','faixaY','formaAb','soltosAb','quadroAb'];
 async function carregaSalvos(){
   try{const r=await fetch('api/salvos',{cache:'no-store'});if(!r.ok)throw 0;SALVOS.lista=await r.json();SALVOS.remoto=true}
   catch{SALVOS.lista=JSON.parse(localStorage.getItem('maquina-salvos')||'[]');SALVOS.remoto=false}

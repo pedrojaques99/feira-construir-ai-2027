@@ -242,7 +242,6 @@ PECAS.push({id:'cordao', grupo:'Crachás 10×14 cm', nome:'Cordão 2×90 cm', fm
 const TEMAS = {
   hibrido:{nome:'Híbrido', p:{modo:'hibrido', esporos:.55, alcance:.35, letras:.3, giroCel:.5}},
   copa:{nome:'Copa', p:{modo:'copa', arvores:0, abertura:.8, folhagem:.85, galhos:.55, aneis:.7, esporos:.45, alcance:.3, letras:.25, giroCel:.5}},
-  bio:{nome:'Ramos', p:{modo:'bio', ramos:.55, vento:.5, letras:.25, giroCel:.5}},
 };
 
 /* monta P e a camada de uma peça */
@@ -250,7 +249,6 @@ function preparar(peca, tema, seed, ajuste={}){
   const f = peca.fmt;
   const P = {...M.DEFAULT, _estrito:true, ...TEMAS[tema].p, ...peca.p, formato:'custom', cw:f.w, ch:f.h, cu:f.u,
     seed:(seed||2027)+(peca.seed||0), mostrarTexto:false, logo:'nenhum', mov:{}, extras:[], _t:0, ...ajuste};
-  if(tema==='bio') P.celulas = Math.round(P.celulas*1.25);            // folhas um pouco menores que os blocos
   const camada = G => { const k = Kx(G, {...P, celulas:(ajuste.celulasGrade||peca.p.celulas||P.celulas)}); peca.desenha(k,P); return k.fim(); };
   return {P, camada};
 }

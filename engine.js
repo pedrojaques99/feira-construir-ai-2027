@@ -64,7 +64,7 @@ const DEFAULT = {
   logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
   // export
   giroCel:.5, ritmoCel:.7, padraoCel:'cubo', letrasOn:false,
-  vento:.5, ramos:.5,
+  vento:.5,
   arvores:0, abertura:.7, galhos:.6, aneis:.7, folhagem:.82,   // copa (árvores 0 = uma árvore grande)
   animCopa:'vento', celForma:'misto', celComp:4, celVao:.12, arvTam:1, celTam:1, arvPos:'auto', arvX:.55, arvY:.4,                // tamanho e posição da árvore (auto = onde mais cabe)
   // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
@@ -72,6 +72,7 @@ const DEFAULT = {
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
   frameEstilo:'reto', frameDissolve:3, frameSangra:false,   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
   tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
+  entradaAb:'alterna', segAb:1, faixaY:.5, formaAb:1, soltosAb:1, quadroAb:7.5,
   pngEscala:2, dpi:150, tempo:0,
 };
 let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
@@ -445,7 +446,7 @@ function hibrido(P,G,r,uid,lay){
   return {defs:base.defs, body:base.body + `<g shape-rendering="crispEdges">${out.join('')}</g><g>${letrasSVG.join('')}</g>`};
 }
 
-/* ───────── Gerador 5: Copa — uma árvore na grade (meio-termo entre Híbrido e Ramos) ─────────
+/* ───────── Gerador 5: Copa — uma árvore na grade (uma árvore só, na grade do Híbrido) ─────────
    Referência: a coluna-árvore com nervuras que sobem por dentro do fuste e se abrem no telhado recíproco.
    Fuste e braços são traços grossos que se sobrepõem (a taça nasce da soma dos braços, sem funil);
    a copa é uma cúpula de folhas em blocos, mais densa na borda, com a estrutura aparecendo no miolo. */
@@ -586,146 +587,6 @@ function copa(P,G,r,uid,lay){
   return {defs:defs.join(''), body:`<g shape-rendering="crispEdges">${corpo}</g><g>${txt.join('')}</g>`};
 }
 
-/* ───────── Gerador 4: Biofilia — a mesma gramática (paleta, degradê cor→branco, camadas
-   translúcidas lima por baixo / folha por cima), com forma viva no lugar do pixel ───────── */
-function dentro(R,x,y,pad){ return x>R.x-pad && x<R.x+R.w+pad && y>R.y-pad && y<R.y+R.h+pad; }
-
-// Raízes: colonização de espaço (algoritmo de nervuras e galhos), composta como o Híbrido:
-// atratores por amostragem de Poisson preenchem o vazio por igual; as origens são escolhidas nas
-// bordas pelo espaço livre que alcançam (a base pesa mais, como gravidade); os ramos contornam
-// texto e logo; as pontas viram folhas-célula na grade (que giram) e letras ocupam os bolsões.
-function poisson(W,H,rmin,rr,ok){ // Bridson, com sementes extras para regiões separadas pelo texto
-  const cs=rmin/Math.SQRT2, gw=Math.ceil(W/cs), gh=Math.ceil(H/cs), grid=new Int32Array(gw*gh).fill(-1), pts=[], act=[];
-  const longe=(x,y)=>{ const gx=Math.floor(x/cs), gy=Math.floor(y/cs);
-    for(let j=Math.max(0,gy-2);j<=Math.min(gh-1,gy+2);j++)for(let i=Math.max(0,gx-2);i<=Math.min(gw-1,gx+2);i++){const q=grid[j*gw+i];
-      if(q>=0){const dx=pts[q].x-x,dy=pts[q].y-y; if(dx*dx+dy*dy<rmin*rmin) return false;}} return true; };
-  const add=(x,y)=>{pts.push({x,y}); act.push(pts.length-1); grid[Math.floor(y/cs)*gw+Math.floor(x/cs)]=pts.length-1;};
-  for(let rep=0; rep<40; rep++){
-    let semente=false; for(let t=0;t<60;t++){ const x=rr()*W, y=rr()*H; if(ok(x,y)&&longe(x,y)){add(x,y);semente=true;break;} }
-    if(!semente) break;
-    while(act.length){ const ai=Math.floor(rr()*act.length), q=pts[act[ai]]; let achou=false;
-      for(let k=0;k<18;k++){ const a=rr()*6.2832, d=rmin*(1+rr()), x=q.x+Math.cos(a)*d, y=q.y+Math.sin(a)*d;
-        if(x>=0&&y>=0&&x<W&&y<H&&ok(x,y)&&longe(x,y)){add(x,y);achou=true;break;} }
-      if(!achou) act.splice(ai,1); }
-  }
-  return pts;
-}
-const ARVORES=new Map();
-function crescerArvore(P,G,lay){
-  const {W,H,s}=G, rr=rng(P.seed+31), pad=s*.025;
-  const alvoAt=220+P.ramos*380, rmin=Math.sqrt(W*H/alvoAt)*.75, D=rmin*.5, di=rmin*3, dk=rmin*.75;
-  const cs=s/P.celulas, cols=Math.ceil(W/cs), rows=Math.ceil(H/cs); // folha pelo lado menor: mesmo peso em todo formato
-  const livreTexto=(x,y)=>!(lay.reserva||[]).some(R=>dentro(R,x,y,pad));
-  // clareiras: vazios de propósito, espalhados, onde moram as letras (ramos não entram)
-  const clareiras=[], rC=rng(P.seed+977), nCl=P.letrasOn===false?0:Math.round(P.letras*7);
-  for(let q=0,tt=0;q<nCl&&tt<nCl*60;tt++){
-    const w=3+Math.floor(rC()*3), h=4+Math.floor(rC()*4), c0=Math.floor(rC()*(cols-w)), r0=Math.floor(rC()*(rows-h));
-    const R={x:c0*cs,y:r0*cs,w:w*cs,h:h*cs};
-    let ok=true; for(let a=0;a<=w&&ok;a++)for(let b=0;b<=h;b++){ if(!livreTexto(R.x+a*cs,R.y+b*cs)){ok=false;break;} }
-    if(!ok || clareiras.some(C2=>!(R.x>C2.x+C2.w+cs*2||C2.x>R.x+R.w+cs*2||R.y>C2.y+C2.h+cs*2||C2.y>R.y+R.h+cs*2))) continue;
-    clareiras.push({...R,c0,r0,w,h}); q++;
-  }
-  const livre=(x,y)=>livreTexto(x,y)&&!clareiras.some(R=>dentro(R,x,y,cs*.5));
-  const mE=s*.05, at=poisson(W,H,rmin,rr,(x,y)=>livre(x,y)&&x>mE&&x<W-mE&&y>mE&&y<H-mE);
-  // origens: candidatas nas 4 bordas, pontuadas pelo espaço livre que alcançam
-  const cand=[], alcance=s*.42, add=(x,y,nx,ny,peso)=>{ if(livre(Math.min(W-1,Math.max(1,x)),Math.min(H-1,Math.max(1,y)))) cand.push({x,y,nx,ny,peso}); };
-  for(let k=0;k<14;k++){ const f=(k+.5)/14; add(f*W,H,0,-1,1.6); add(f*W,0,0,1,.55); }
-  for(let k=0;k<10;k++){ const f=(k+.5)/10; add(0,f*H,1,0,1); add(W,f*H,-1,0,1); }
-  cand.forEach(c=>{ c.n=at.filter(a=>Math.hypot(a.x-c.x,a.y-c.y)<alcance).length*c.peso*(.85+rr()*.3); });
-  const quantas=2+Math.round(P.ramos*2), orig=[];
-  cand.sort((a,b)=>b.n-a.n).forEach(c=>{ if(orig.length<quantas && c.n>0 && orig.every(o=>Math.hypot(o.x-c.x,o.y-c.y)>s*.3)) orig.push(c); });
-  const nos=orig.map(o=>({x:o.x-o.nx*D, y:o.y-o.ny*D, p:-1, nx:o.nx, ny:o.ny, raiz:0}));
-  nos.forEach((n,k)=>n.raiz=k);
-  const cel=new Map(), ch=(x,y)=>Math.floor(x/di)+','+Math.floor(y/di);
-  const poe=i=>{const k=ch(nos[i].x,nos[i].y); if(!cel.has(k)) cel.set(k,[]); cel.get(k).push(i);};
-  nos.forEach((_,i)=>poe(i));
-  const perto=(x,y)=>{ let b=-1,bd=di*di; const cx=Math.floor(x/di), cy=Math.floor(y/di);
-    for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){ const l=cel.get((cx+a)+','+(cy+c)); if(!l) continue;
-      for(const i of l){ const dx=nos[i].x-x, dy=nos[i].y-y, d2=dx*dx+dy*dy; if(d2<bd){bd=d2;b=i;} } } return b; };
-  const pontas=nos.map((_,i)=>i);
-  const maxN=700+P.ramos*1100, colado=(x,y)=>{ const i=perto(x,y); return i>=0 && Math.hypot(nos[i].x-x,nos[i].y-y)<D*.45; };
-  for(let it=0; it<420 && at.length && nos.length<maxN; it++){
-    const dir=new Map();
-    for(const a of at){ const i=perto(a.x,a.y); if(i<0) continue; const v=dir.get(i)||{x:0,y:0};
-      const dx=a.x-nos[i].x, dy=a.y-nos[i].y, l=Math.hypot(dx,dy)||1; v.x+=dx/l; v.y+=dy/l; dir.set(i,v); }
-    if(!dir.size){ // longe de tudo: troncos avançam para dentro
-      pontas.forEach((j,k)=>{ const n=nos[j], o=nos[k], nx=n.x+o.nx*D+(rr()-.5)*D*.12, ny=n.y+o.ny*D+(rr()-.5)*D*.12;
-        if(!livre(nx,ny)) return; nos.push({x:nx,y:ny,p:j,raiz:n.raiz}); poe(nos.length-1); pontas[k]=nos.length-1; });
-      continue; }
-    for(const [i,v] of dir){ const l=Math.hypot(v.x,v.y)||1, n=nos[i], nx=n.x+v.x/l*D+(rr()-.5)*D*.06, ny=n.y+v.y/l*D+(rr()-.5)*D*.06;
-      if(!livre(nx,ny) || colado(nx,ny)) continue; nos.push({x:nx,y:ny,p:i,raiz:n.raiz}); poe(nos.length-1); }
-    for(let q=at.length-1;q>=0;q--){ const a=at[q], i=perto(a.x,a.y); if(i>=0 && Math.hypot(nos[i].x-a.x,nos[i].y-a.y)<dk) at.splice(q,1); }
-  }
-  const N=nos.length, filhos=new Array(N).fill(0), folhas=new Array(N).fill(0), prof=new Array(N).fill(0);
-  nos.forEach((n,i)=>{ if(n.p>=0){ filhos[n.p]++; prof[i]=prof[n.p]+1; } });
-  for(let i=N-1;i>=0;i--){ if(!filhos[i]) folhas[i]=1; if(nos[i].p>=0) folhas[nos[i].p]+=folhas[i]; }
-  const maxP=Math.max(1,...prof);
-  // folhas-célula na grade: nas pontas e em parte dos ramos finos
-  const ocupa=new Uint8Array(cols*rows), folhasCel=[];
-  const celLivre=(c,r)=>c>=0&&r>=0&&c<cols&&r<rows&&!ocupa[r*cols+c]&&livre((c+.5)*cs,(r+.5)*cs)&&!(lay.reserva||[]).some(R=>dentro(R,(c+.5)*cs,(r+.5)*cs,cs*.6));
-  for(let i=0;i<N;i++){
-    const ponta=!filhos[i]&&hash3(i,4,P.seed)<.6;
-    if(!ponta) continue;
-    const c=Math.floor(nos[i].x/cs), r=Math.floor(nos[i].y/cs);
-    const vizinhos=[[0,0]];
-    vizinhos.forEach(([a,b],q)=>{ if(celLivre(c+a,r+b)){ ocupa[(r+b)*cols+c+a]=1; folhasCel.push({c:c+a,r:r+b,i,q}); } });
-  }
-  // letras dentro das clareiras (1 a 3 pilhas por clareira)
-  const letras=[], rL=rng(P.seed+978);
-  clareiras.forEach(Cl=>{ const pilhas=1+Math.floor(rL()*3);
-    for(let k=0;k<pilhas;k++){ const nc=1+Math.floor(rL()**2*2), len=Math.min(Cl.h*2-1,3+Math.floor(rL()*6));
-      const x0=Cl.c0+Math.min(Cl.w-1,Math.floor(k*Cl.w/pilhas)), y0=Cl.r0+Math.floor(rL()*Math.max(1,Cl.h-len*.42));
-      letras.push({x0,y0,nc,len,L:Array.from({length:nc},()=>'CONSTRUIRAI'[Math.floor(rL()*11)]),buracos:Array.from({length:nc*len},()=>rL()<.12)}); } });
-  const kids=Array.from({length:N},()=>[]); nos.forEach((n,i)=>{ if(n.p>=0) kids[n.p].push(i); });
-  const cadeias=[], fila=[]; nos.forEach((n,i)=>{ if(n.p<0) kids[i].forEach(k=>fila.push([i,k])); });
-  while(fila.length){ const [a,b]=fila.pop(), c=[a,b]; let u=b; while(kids[u].length===1){ u=kids[u][0]; c.push(u); }
-    cadeias.push(c); kids[u].forEach(k=>fila.push([u,k])); }
-  return {nos, filhos, folhas, prof, maxP, folhasCel, letras, cs, cadeias};
-}
-function bioRaizes(P,G,r,uid,lay){
-  const {W,H,s}=G, t=P._t||0, par=PARES[P.par]||PARES.original;
-  const chave=[P.seed,W,H,P.ramos,P.celulas,P.letras,P.letrasOn,(lay.reserva||[]).map(R=>[R.x|0,R.y|0,R.w|0,R.h|0].join(':')).join(';')].join('|');
-  if(!ARVORES.has(chave)){ if(ARVORES.size>12) ARVORES.clear(); ARVORES.set(chave, crescerArvore(P,G,lay)); }
-  const A=ARVORES.get(chave), {nos,filhos,folhas,prof,maxP,cs}=A;
-  const ciclo=((t*P.vel*.08+.999)%1.35+1.35)%1.35, vis=Math.min(1,ciclo)*nos.length;
-  // balanço: quanto mais longe da origem, mais a ponta mexe
-  const bal=i=>{ const k=Math.pow(prof[i]/maxP,1.6)*P.vento*s*.014; return k ? [k*Math.sin(t*P.vel*1.5+nos[i].y/H*4+nos[i].raiz), k*.5*Math.cos(t*P.vel*1.1+nos[i].x/W*3)] : [0,0]; };
-  const pos=nos.map((n,i)=>{ const b=bal(i); return [n.x+b[0], n.y+b[1]]; });
-  const largura=i=>Math.min(s*.034, Math.max(s*.0016, s*.0026*Math.pow(folhas[i],.55)));
-  const corEm=u=>{ const c=u<.5 ? mix(par[1],par[0],u*2) : mix(par[0],C.pistache,(u-.5)*1.4); return mix(c,'#FFFFFF',P.brilho*.22*u); };
-  const chaikin=(pts,ws)=>{ let p=pts, w=ws;
-    for(let k=0;k<2&&p.length>2;k++){ const np=[p[0]], nw=[w[0]];
-      for(let q=0;q<p.length-1;q++){ const a=p[q], b=p[q+1];
-        np.push([a[0]*.75+b[0]*.25, a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75, a[1]*.25+b[1]*.75]);
-        nw.push(w[q]*.75+w[q+1]*.25, w[q]*.25+w[q+1]*.75); }
-      np.push(p[p.length-1]); nw.push(w[w.length-1]); p=np; w=nw; }
-    return [p,w]; };
-  const defs=[], halos=[], ramos=[];
-  A.cadeias.map(c=>c.filter(i=>i<vis)).filter(c=>c.length>=2)
-    .sort((a,b)=>largura(b[1])-largura(a[1]))
-    .forEach((c,k)=>{
-      const ws=c.map((i,q)=> q===0 ? Math.min(largura(i), largura(c[1])*1.5) : largura(i)); // nasce da bifurcação sem calombo
-      const [pts,w]=chaikin(c.map(i=>pos[i]), ws), n=pts.length, L=[], R=[];
-      for(let q=0;q<n;q++){ const a=pts[Math.max(0,q-1)], b=pts[Math.min(n-1,q+1)], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1;
-        const nx=-dy/l*w[q]/2, ny=dx/l*w[q]/2; L.push(`${f2(pts[q][0]+nx)},${f2(pts[q][1]+ny)}`); R.push(`${f2(pts[q][0]-nx)},${f2(pts[q][1]-ny)}`); }
-      const d=`M${L.join('L')}L${R.reverse().join('L')}Z`, id=`${uid}r${k}`, u0=prof[c[0]]/maxP, u1=prof[c[c.length-1]]/maxP;
-      defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f2(pts[0][0])}" y1="${f2(pts[0][1])}" x2="${f2(pts[n-1][0])}" y2="${f2(pts[n-1][1])}"><stop stop-color="${corEm(u0)}"/><stop offset="1" stop-color="${corEm(u1)}"/></linearGradient>`);
-      if(w[0]>s*.006) halos.push(`<path d="M${pts.map(p=>f2(p[0])+','+f2(p[1])).join('L')}" stroke="${par[0]}" stroke-width="${f2(w[0]*2.2)}" opacity=".1"/>`);
-      ramos.push(`<path d="${d}" fill="url(#${id})"/>`);
-    });
-  const pal=[C.pistache, par[0], par[1], mix(par[0],C.areia,.4)];
-  // folhas presas à ponta do ramo (acompanham o balanço), em tamanhos variados; continuam girando como pixel
-  const cel=A.folhasCel.filter(f=>f.i<vis).map(f=>{ const lv=hash3(f.c,f.r,P.seed+3)<P.lavanda, [x,y]=pos[f.i];
-    const sz=cs*(.42+.38*hash3(f.i,8,P.seed))*(1.1-.35*prof[f.i]/maxP);
-    return celula(P,G,x-sz/2,y-sz/2,sz,sz,lv?[C.lavanda,C.pistache,par[0]]:pal,f.i%pal.length,f.c,f.r); });
-  const fundo=FUNDOS[P.fundo], tinta=escuro(fundo)?C.pistache:C.mata, sub=cs*.42, fsL=cs*.36;
-  const letras=P.letrasOn===false ? '' : A.letras.map(l=>{ let tx=''; for(let j=0;j<l.len;j++)for(let c=0;c<l.nc;c++){ if(l.buracos[j*l.nc+c]) continue;
-      tx+=`<tspan x="${f2(l.x0*cs+cs*.2+c*fsL*.9)}" y="${f2(l.y0*cs+sub+j*sub)}">${l.L[c]}</tspan>`; }
-    return `<text font-family="Funnel Sans" font-weight="600" font-size="${f2(fsL)}" fill="${tinta}" opacity=".8">${tx}</text>`; }).join('');
-  return {defs:defs.join(''), body:`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${halos.join('')}</g><g>${ramos.join('')}</g><g shape-rendering="crispEdges">${cel.join('')}</g>${letras}`};
-}
-function bio(P,G,r,uid,lay){ return bioRaizes(P,G,r,uid,lay); }
-
 /* ───────── Gerador 2: Mosaico (grid de blocos + colunas de letras) ───────── */
 function mosaico(P,G,r,uid,lay){
   const {W,H} = G, cs = W/P.celulas, cols = P.celulas, rows = Math.ceil(H/cs);
@@ -796,7 +657,7 @@ function mosaico(P,G,r,uid,lay){
 }
 
 /* ───────── Gerador 6: Abertura — vinheta de 8 s: as hastes entram alternando de cima e de baixo,
-   a faixa central se abre em pixels e o logo surge no meio. Parado (tempo 0), mostra o quadro final. ───────── */
+   a faixa central se abre em pixels e o logo surge no meio. Parado, mostra o quadro escolhido (padrão: o final). ───────── */
 const ABERTURA_T = {entra:1.6, abre:2.2, abreDur:2, logo:3.6, logoDur:1.4, fim:7.5, laco:8};
 const TONS_AB = {
   verdes:  {hastes:[C.salvia,'#C9D3C2','#B5C2AE',C.pistache,C.lima,C.olivaSol,C.oliva,C.folha,C.musgo,'#8E9E89'], quadros:[C.salvia,C.pistache,C.lima,C.oliva,C.folha,C.musgo]},
@@ -806,25 +667,27 @@ const TONS_AB = {
 };
 const ABERTURAS = new Map();
 function planoAbertura(P,G,cs,cols,rows){
-  const chave=[P.seed,cols,rows].join('|');
+  const seg=P.segAb??1, chave=[P.seed,cols,rows,seg].join('|');
   if(ABERTURAS.has(chave)) return ABERTURAS.get(chave);
-  const R=rng(P.seed+404), faixas=[], sorte=[], forma=[];
+  const R=rng(P.seed+404), faixas=[], sorte=[], curva=[], ruido=[];
   for(let c=0;c<cols;c++){                    // cada coluna: faixa contínua de segmentos em degradê que se repete
     const segs=[]; let len=0;
-    while(len<rows*2){ const n=2+Math.floor(R()*7); segs.push({y:len,n,a:Math.floor(R()*1000),b:Math.floor(R()*1000)}); len+=n; }
-    faixas.push({segs,len,fase:R()*Math.PI*2,vel:.35+R()*.35,dir:c%2?1:-1,amp:1.5+R()*2.5,atraso:R()*.5,base:Math.floor(R()*len)});
+    while(len<rows*2){ const n=Math.max(1,Math.floor((2+R()*7)*seg)); segs.push({y:len,n,a:Math.floor(R()*1000),b:Math.floor(R()*1000)}); len+=n; }
+    faixas.push({segs,len,fase:R()*Math.PI*2,vel:.35+R()*.35,alt:c%2?1:-1, sorteio:R()<.5?1:-1,amp:1.5+R()*2.5,atraso:R()*.5,base:Math.floor(R()*len)});
   }
   for(let i=0;i<cols*rows;i++) sorte.push([R(),R(),Math.floor(R()*1000)]);
-  for(let c=0;c<cols;c++){ const u=(c+.5)/cols*2-1; forma.push(1-.3*u*u+(R()-.5)*.35); }
-  const plano={faixas,sorte,forma};
+  for(let c=0;c<cols;c++){ const u=(c+.5)/cols*2-1; curva.push(u*u); ruido.push(R()-.5); }
+  const plano={faixas,sorte,curva,ruido};
   if(ABERTURAS.size>40) ABERTURAS.clear(); ABERTURAS.set(chave,plano); return plano;
 }
 function abertura(P,G,r,uid,lay){
   const {W,H}=G, T=ABERTURA_T, cols=Math.max(4,Math.round(P.celulas)), cs=W/cols, rows=Math.ceil(H/cs);
-  const {faixas,sorte,forma}=planoAbertura(P,G,cs,cols,rows);
+  const {faixas,sorte,curva,ruido}=planoAbertura(P,G,cs,cols,rows);
+  const fo=P.formaAb??1, forma=curva.map((u,c)=>1-.3*u*fo+ruido[c]*.35*fo);           // 0 = faixa reta; 2 = bem orgânica
+  const ent=P.entradaAb||'alterna', so=P.soltosAb??1, fy=P.faixaY??.5;
   const tons=TONS_AB[P.tonsAb]||TONS_AB.verdes, hastes=tons.hastes, quadros=tons.quadros, fundo=FUNDOS[P.fundo]||C.floresta;
   // tempo da vinheta: 0 (parado) = quadro final; animando, fecha o laço em 8 s na velocidade 1×
-  const t0=P._t||0, t = t0 ? (((t0*(P.velAb??1))%T.laco)+T.laco)%T.laco : T.fim;
+  const t0=P._t||0, t = t0 ? (((t0*(P.velAb??1))%T.laco)+T.laco)%T.laco : (P.quadroAb??T.fim);   // parado: o quadro escolhido
   const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3), easeIO=x=>x<=0?0:x>=1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, c01=x=>Math.max(0,Math.min(1,x));
   const out=[], defs=[], grads=new Map();
   const grad=(a,b)=>{ const k=a+b; let id=grads.get(k);
@@ -834,7 +697,7 @@ function abertura(P,G,r,uid,lay){
   // 1. hastes
   const calma=c01((t-T.logo)/2);
   faixas.forEach((s,c)=>{
-    const x=c*cs, pe=ease((t-s.atraso*.6)/T.entra), entra=(1-pe)*H*1.1*s.dir;
+    const x=c*cs, pe=ease((t-s.atraso*.6)/T.entra), dir={cima:-1,baixo:1,aleatorio:s.sorteio}[ent]??s.alt, entra=(1-pe)*H*1.1*dir;
     const amp=s.amp*(P.balancoAb??.5)*2*(1-.7*calma), osc=Math.sin(t*s.vel*2.2+s.fase)*amp*cs;
     let off=(s.base*cs+entra+osc)%(s.len*cs); if(off>0) off-=s.len*cs;
     for(let k=0; off+k*s.len*cs<H; k++){ const y0=off+k*s.len*cs;
@@ -844,20 +707,20 @@ function abertura(P,G,r,uid,lay){
   // 2. faixa central que se abre em pixels (cada linha agrupa as células vizinhas da mesma cor)
   const abre=easeIO((t-T.abre)/T.abreDur);
   if(abre>0){
-    const cy=H/2/cs, base=rows*(W<H?.2:.32)*(P.faixaAb??1), livre=W<H?2.6:2.4;
+    const cy=H*fy/cs, base=rows*(W<H?.2:.32)*(P.faixaAb??1), livre=W<H?2.6:2.4;
     for(let l=0;l<rows;l++){ let ini=-1, cor=null;
       const fecha=c=>{ if(cor) out.push(`<rect x="${f2(ini*cs-fg)}" y="${f2(l*cs-fg)}" width="${f2((c-ini)*cs+fg*2)}" height="${f2(cs+fg*2)}" fill="${cor}"/>`); };
       for(let c=0;c<=cols;c++){ let f=null;
         if(c<cols){ const meia=base*forma[c]*abre, [j,p,ti]=sorte[c*rows+l], dr=Math.abs(l+.5-cy), d=dr/Math.max(meia,.001)+(j-.5)*.45;
-          if(d<.7){ f=fundo; if(d>.4&&p<.14&&dr>livre) f=quadros[ti%quadros.length]; }
-          else if(d<1.05) f = p<.5||dr<=livre ? fundo : quadros[ti%quadros.length]; }
+          if(d<.7){ f=fundo; if(d>.4&&p<.14*so&&dr>livre) f=quadros[ti%quadros.length]; }
+          else if(d<1.05) f = p<1-.5*so||dr<=livre ? fundo : quadros[ti%quadros.length]; }
         if(f!==cor){ fecha(c); ini=c; cor=f; } }
     }
   }
   // 3. logo surge no centro, subindo um pouco e se revelando de baixo para cima
   const p=ease((t-T.logo)/T.logoDur), L=LOGOS[P.logo];
   if(p>0 && L){
-    const k=P.tamLogoAb??1, alto=rows*cs*(W<H?.2:.32)*(P.faixaAb??1)*.75*k, lw=Math.min(W*(W<H?.66:.5)*k, alto*L.w/L.h), lh=lw*L.h/L.w, x=(W-lw)/2, y=(H-lh)/2+(1-p)*cs*1.2;
+    const k=P.tamLogoAb??1, alto=rows*cs*(W<H?.2:.32)*(P.faixaAb??1)*.75*k, lw=Math.min(W*(W<H?.66:.5)*k, alto*L.w/L.h), lh=lw*L.h/L.w, x=(W-lw)/2, y=H*fy-lh/2+(1-p)*cs*1.2;
     const par=LOGO_CORES[P.logoCor] || (escuro(fundo)?[C.areia,C.pistache]:[C.floresta,C.oliva]);
     defs.push(`<clipPath id="${uid}abl"><rect x="${f2(x-10)}" y="${f2(y+lh*(1-p)-4)}" width="${f2(lw+20)}" height="${f2(lh*p+8)}"/></clipPath>`);
     out.push(`<g clip-path="url(#${uid}abl)"${p<1?` opacity="${f2(p)}"`:''}><svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg></g>`);
@@ -877,7 +740,7 @@ function render(P, opts={}){
   const lay = layout(P,G,snapX,snapY);
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
   const fundo = P.modo==='mosaico' ? FUNDOS[P.fundoM] : FUNDOS[P.fundo];
-  const gen = ({brotos, mosaico, hibrido, bio, copa, abertura}[P.modo] || brotos)(P,G,r,uid,lay);
+  const gen = ({brotos, mosaico, hibrido, copa, abertura}[P.modo] || hibrido)(P,G,r,uid,lay);
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
