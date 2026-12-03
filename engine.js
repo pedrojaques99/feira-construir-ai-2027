@@ -44,6 +44,7 @@ const FORMATOS = {
   cartaz:{n:'Cartaz 50×70 cm',w:500,h:700,u:'mm'},
   credencial:{n:'Credencial 10×14 cm',w:100,h:140,u:'mm'},
   totem:{n:'Totem 1×2 m',w:1000,h:2000,u:'mm'},
+  rollup:{n:'Roll-up 85×200 cm',w:850,h:2000,u:'mm'},
   backdrop:{n:'Backdrop 3×2 m',w:3000,h:2000,u:'mm'},
   testeira:{n:'Testeira 5×1 m',w:5000,h:1000,u:'mm'},
   custom:{n:'Personalizado',w:1000,h:1000,u:'px'},
