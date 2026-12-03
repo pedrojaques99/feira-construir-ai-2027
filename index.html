@@ -130,6 +130,16 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .sv small{font-size:10px;color:var(--dim);font-weight:600}
 .sv .x{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:4px;background:var(--dock);color:var(--muted);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
 .sv:hover .x{opacity:1} .sv .x:hover{color:var(--fg)} .sv .x svg{width:12px;height:12px}
+.fz{position:relative;display:grid;place-items:center;gap:4px;min-height:96px;border:1px dashed var(--line-2);border-radius:var(--r-control);background:var(--row);
+  color:var(--muted);font-size:12px;text-align:center;cursor:pointer;overflow:hidden;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.fz:hover,.fz.sobre{border-color:var(--pistache);background:var(--row-h);color:var(--fg)}
+.fz .i{width:20px;height:20px}
+.fz.tem{border-style:solid;border-color:var(--line);cursor:crosshair;padding:0;min-height:0;touch-action:none}
+.fz.tem img{display:block;width:100%;max-height:180px;object-fit:contain;pointer-events:none;user-select:none}
+.fz .mira{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--areia);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+.fz .dica{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:rgba(14,22,15,.72);color:var(--fg);font-size:10px;pointer-events:none}
+.fzb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#stage.solta{outline:2px dashed var(--pistache);outline-offset:-6px}
 .svvazio{font-size:11px;color:var(--dim);padding:2px 4px 4px;line-height:1.4}
 .bb.on{color:var(--pistache);background:rgba(201,206,156,.12)}
 #ed{position:fixed;z-index:7;display:none;resize:none;overflow:hidden;white-space:pre;background:var(--dock);color:var(--fg);
@@ -348,14 +358,56 @@ const UI = {tab:'fundo'};
 let SEL=null, EDIT=null;
 const MQ=matchMedia('(max-width:900px)'); let MOB=MQ.matches;
 const TOQUE_FINO=matchMedia('(pointer:coarse)').matches;
-let FOTO = null;
+// fotos: url (blob, leve no palco) e data (dataURL, vai no SVG, PNG e vídeo). Não entram no link.
+const FOTOS = {mosaico:null, fundo:null, frame:null};
+const IMG = exp => { const k=exp?'data':'url', g=n=>FOTOS[n]?{href:FOTOS[n][k],w:FOTOS[n].w,h:FOTOS[n].h}:null; return {foto:FOTOS.mosaico?.[k]||null, fotoFundo:g('fundo'), fotoFrame:g('frame')} };
+let FOTO_ALVO = 'mosaico';
+function pedeFoto(alvo){ FOTO_ALVO=alvo; $('#foto').value=''; $('#foto').click() }
+async function lerFoto(file){ // reduz a 3200 px no lado maior: leve para animar, nítida para imprimir até A3
+  const bmp=await createImageBitmap(file), k=Math.min(1,3200/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); bmp.close?.();
+  const tipo=file.type==='image/png'?'image/png':'image/jpeg', blob=await new Promise(r=>c.toBlob(r,tipo,.9));
+  const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+  return {url:URL.createObjectURL(blob), data, w:c.width, h:c.height};
+}
+async function poeFoto(alvo,file){
+  if(!file||!/^image\//.test(file.type)){ toast('Solte uma imagem (JPG, PNG, WebP)'); return }
+  let ft; try{ ft=await lerFoto(file) }catch{ toast('Não consegui abrir essa imagem'); return }
+  if(FOTOS[alvo]) URL.revokeObjectURL(FOTOS[alvo].url); FOTOS[alvo]=ft; memo();
+  if(alvo==='mosaico' && P.fotoArea==='nenhuma') P.fotoArea='direita';
+  if(alvo==='fundo') Object.assign(P,{fundoFoto:true,fundoZoom:1,fundoFx:.5,fundoFy:.5});
+  if(alvo==='frame') Object.assign(P,{frame:true,frameZoom:1,frameFx:.5,frameFy:.5});
+  build(); draw(); toast(alvo==='frame'?'Foto no frame':alvo==='fundo'?'Foto de fundo aplicada':'Foto aplicada');
+}
+/* zona de foto: vazia = clique ou solte; com foto = clique/arraste marca o foco */
+function zonaFoto(alvo,kx,ky){
+  const F=FOTOS[alvo], z=h('div',{class:'fz'+(F?' tem':''),role:'button',tabindex:0,'aria-label':F?'Ponto de foco da foto':'Carregar foto'});
+  const solta=e=>{e.preventDefault();z.classList.remove('sobre');poeFoto(alvo,e.dataTransfer.files[0])};
+  z.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();z.classList.add('sobre')});
+  z.addEventListener('dragleave',()=>z.classList.remove('sobre'));
+  z.addEventListener('drop',e=>{e.stopPropagation();solta(e)});
+  if(!F){ z.innerHTML=`${ic('image-plus')}<span><b style="color:var(--fg)">Solte a foto aqui</b><br>ou clique para escolher · Ctrl+V cola</span>`;
+    z.onclick=()=>pedeFoto(alvo); z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pedeFoto(alvo)}}; return z }
+  const img=h('img',{src:F.url,alt:''}), mira=h('span',{class:'mira'}); z.append(img,mira,h('span',{class:'dica'},'clique no ponto que deve aparecer'));
+  const pinta=()=>{const r=z.getBoundingClientRect(),ir=img.getBoundingClientRect(),ar=F.w/F.h,bw=Math.min(ir.width,ir.height*ar),bh=bw/ar,bx=ir.left-r.left+(ir.width-bw)/2,by=ir.top-r.top+(ir.height-bh)/2;
+    mira.style.left=bx+P[kx]*bw+'px'; mira.style.top=by+P[ky]*bh+'px'; return {bx:ir.left+(ir.width-bw)/2,by:ir.top+(ir.height-bh)/2,bw,bh}};
+  img.onload=pinta; SYNC.push(pinta); requestAnimationFrame(pinta);
+  let arr=false;
+  const marca=e=>{const b=pinta();P[kx]=+Math.min(1,Math.max(0,(e.clientX-b.bx)/b.bw)).toFixed(3);P[ky]=+Math.min(1,Math.max(0,(e.clientY-b.by)/b.bh)).toFixed(3);sync();draw()};
+  z.addEventListener('pointerdown',e=>{arr=true;memo();z.setPointerCapture(e.pointerId);marca(e);e.preventDefault()});
+  z.addEventListener('pointermove',e=>{if(arr)marca(e)});
+  z.addEventListener('pointerup',()=>arr=false);
+  z.onkeydown=e=>{const d={ArrowLeft:[kx,-.05],ArrowRight:[kx,.05],ArrowUp:[ky,-.05],ArrowDown:[ky,.05]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();memo();P[d[0]]=+Math.min(1,Math.max(0,P[d[0]]+d[1])).toFixed(3);sync();draw()};
+  return z;
+}
 const $ = (s,el=document)=>el.querySelector(s);
 function h(tag,attrs={},html=''){const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e}
 const ic = n => `<i data-lucide="${n}"></i>`;
 function icons(){ window.lucide?.createIcons({attrs:{class:'i'}}); }
 
 /* ───────── estado ───────── */
-const ESTRUTURAL = new Set(['arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
+const ESTRUTURAL = new Set(['fundoFoto','frame','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
 /* histórico (desfazer/refazer) */
 const HIST={pilha:[],futuro:[]};
 function memo(){const snap=JSON.stringify(P);if(HIST.pilha.at(-1)!==snap){HIST.pilha.push(snap);if(HIST.pilha.length>80)HIST.pilha.shift();HIST.futuro.length=0}pintaHist()}
@@ -407,7 +459,7 @@ let raf=0;
 function draw(){
   cancelAnimationFrame(raf);
   raf=requestAnimationFrame(()=>{
-    $('#stage').innerHTML = render(P,{guias:true,foto:FOTO,ocultar:EDIT,t:tempoAtual()});
+    $('#stage').innerHTML = render(P,{guias:true,...IMG(),ocultar:EDIT,t:tempoAtual()});
     pintaSel();
     const G=geom(P);
     $('#dims').textContent = `${G.box.w} × ${G.box.h} ${G.u}${G.b?` · sangria ${G.b}`:''}`;
@@ -575,7 +627,7 @@ function buildParams(){
   const tabs=h('div',{class:'tabs'});
   const T={tab:UI.tab}; // segmentado de abas não é parâmetro: usa objeto próprio
   const tabSeg=h('div',{class:'seg full',role:'tablist'}), ind=h('span',{class:'ind'}); tabSeg.append(ind);
-  [['fundo','Fundo'],['texto','Texto'],['logo','Logo']].forEach(([v,n])=>{const b=h('button',{type:'button',role:'tab','aria-checked':UI.tab===v,'aria-selected':UI.tab===v},n);
+  [['fundo','Fundo'],['foto','Foto'],['texto','Texto'],['logo','Logo']].forEach(([v,n])=>{const b=h('button',{type:'button',role:'tab','aria-checked':UI.tab===v,'aria-selected':UI.tab===v},n);
     b.onclick=()=>{UI.tab=v;buildParams();icons()}; tabSeg.append(b);
     if(UI.tab===v) requestAnimationFrame(()=>{ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`})});
   tabs.append(tabSeg); ph.append(modes,tabs);
@@ -707,9 +759,37 @@ function buildParams(){
     grupo('Cor e foto',['fundoM','fotoArea'],
       amostras('fundoM','fundo',[['areia','Areia'],['salvia','Sálvia'],['pistache','Pistache'],['mata','Verde Mata'],['floresta','Verde Floresta']]),
       linha('foto',seg('fotoArea',[['nenhuma','Sem'],['esquerda','Esq'],['direita','Dir'],['base','Base']])),
-      P.fotoArea!=='nenhuma' ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('image-up')}${FOTO?'Trocar foto':'Carregar foto'}`);
-        b.onclick=()=>$('#foto').click(); return b})() : null),
+      P.fotoArea!=='nenhuma' ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('image-up')}${FOTOS.mosaico?'Trocar foto':'Carregar foto'}`);
+        b.onclick=()=>pedeFoto('mosaico'); return b})() : null),
   );
+
+  if(UI.tab==='foto'){
+    const botao=(alvo,txt,icone='image-up')=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic(icone)}${txt}`);
+      b.onclick=()=>pedeFoto(alvo); return b};
+    const tira=(txt,fn)=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--muted)'},`${ic('x')}${txt}`); b.onclick=fn; return b};
+    const temFundo=P.fundoFoto&&FOTOS.fundo, TRATS=[['cor','Cor'],['pb','P&B'],['verde','Verde'],['lavanda','Lavanda']];
+    pb.append(
+      grupo('Foto de fundo',['fundoFoto','veu','fundoZoom','fundoFx','fundoFy','fundoTrat'],
+        zonaFoto('fundo','fundoFx','fundoFy'),
+        FOTOS.fundo ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('fundo','Trocar','repeat'),
+          temFundo ? tira('Tirar',()=>{memo();P.fundoFoto=false;build();draw()}) : (()=>{const b=botao('fundo','Usar de novo','eye');b.onclick=()=>{memo();P.fundoFoto=true;build();draw()};return b})());return r})() : null,
+        temFundo ? slider('fundoZoom','zoom',1,3,.01,{unit:'×',dec:2}) : null,
+        temFundo ? linha('tom',seg('fundoTrat',TRATS)) : null,
+        temFundo ? slider('veu','véu na cor do fundo',0,.9,.01,{unit:'%',mult:100}) : null,
+        h('div',{class:'svvazio'},'A foto fica atrás do pattern. O véu tinge a foto na cor do fundo para o pattern e o texto lerem bem. Solte uma foto direto na peça para usá-la de fundo.')),
+      grupo('Frame com foto',['frame','frameProp','tamFrame','framePos','frameBorda','frameZoom','frameFx','frameFy','frameTrat'],
+        linha('frame',seg('frame',[[false,'Off'],[true,'On']])),
+        P.frame ? zonaFoto('frame','frameFx','frameFy') : null,
+        P.frame && FOTOS.frame ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('frame','Trocar','repeat'),tira('Tirar foto',()=>{memo();URL.revokeObjectURL(FOTOS.frame.url);FOTOS.frame=null;build();draw()}));return r})() : null,
+        P.frame && FOTOS.frame ? slider('frameZoom','zoom',1,3,.01,{unit:'×',dec:2}) : null,
+        P.frame && FOTOS.frame ? linha('tom',seg('frameTrat',TRATS)) : null,
+        P.frame ? linha('proporção',seg('frameProp',[['quadrado','1:1'],['retrato','4:5'],['paisagem','3:2'],['vertical','9:16']])) : null,
+        P.frame ? (()=>{const pos=h('div',{style:'display:flex;gap:10px;align-items:stretch'}), rs=h('div',{style:'flex:1;display:grid;gap:4px;align-content:center'});
+          rs.append(slider('tamFrame','tamanho',.12,1,.01,{unit:'%',mult:100})); pos.append(posicao('framePos'),rs); return pos})() : null,
+        P.frame ? linha('borda',seg('frameBorda',[['nenhuma','Sem'],['areia','Areia'],['floresta','Floresta'],['pistache','Pistache'],['lavanda','Lavanda']])) : null,
+        P.frame ? h('div',{class:'svvazio'},MOB?'Arraste o frame na peça. O pattern desvia dele.':'Arraste o frame na peça; os cantos mudam o tamanho. Solte uma foto em cima dele para trocar. O pattern desvia dele.') : null),
+    );
+  }
 
   if(UI.tab==='texto') pb.append(
     grupo('Conteúdo',['mostrarTexto','titulo','sub'],
@@ -762,7 +842,7 @@ function pintaModes(){
   document.querySelectorAll('.mode').forEach(b=>{
     const m=b.dataset.m; b.querySelector('svg')?.remove();
     b.insertAdjacentHTML('afterbegin', render({...P,modo:m,formato:'custom',cw:200,ch:190,cu:'px',mostrarTexto:false,logo:'nenhum',
-      colunas:Math.min(P.colunas,16),celulas:Math.min(P.celulas,22)},{foto:FOTO}).replace('preserveAspectRatio="xMidYMid meet"','preserveAspectRatio="xMidYMid slice"'));
+      colunas:Math.min(P.colunas,16),celulas:Math.min(P.celulas,22)},{...IMG()}).replace('preserveAspectRatio="xMidYMid meet"','preserveAspectRatio="xMidYMid slice"'));
   });
 }
 
@@ -823,12 +903,12 @@ async function fontCSS(){
 const nome=ext=>`construir-ai-2027_${P.formato}_${P.modo}_${P.seed}.${ext}`;
 function baixar(blob,n){const a=h('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1900)}
-function exportSVG(){baixar(new Blob([render(P,{export:true,foto:FOTO})],{type:'image/svg+xml'}),nome('svg'));toast('SVG baixado')}
-async function copiarSVG(){await navigator.clipboard.writeText(render(P,{export:true,foto:FOTO}));toast('Copiado — cole no Figma')}
+function exportSVG(){baixar(new Blob([render(P,{export:true,...IMG(true)})],{type:'image/svg+xml'}),nome('svg'));toast('SVG baixado')}
+async function copiarSVG(){await navigator.clipboard.writeText(render(P,{export:true,...IMG(true)}));toast('Copiado — cole no Figma')}
 async function gerarPNG(maxLado=16000){
   const G=geom(P); let pw=G.u==='mm'?G.W/25.4*P.dpi:G.W*P.pngEscala, ph=pw*G.H/G.W;
   const k=Math.min(1,maxLado/Math.max(pw,ph),Math.sqrt(2.5e8/(pw*ph))); pw=Math.round(pw*k); ph=Math.round(ph*k);
-  const svg=render(P,{fontCSS:await fontCSS(),foto:FOTO}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);
+  const svg=render(P,{fontCSS:await fontCSS(),...IMG(true)}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);
   const img=new Image(); img.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})); await img.decode();
   const cv=Object.assign(h('canvas'),{width:pw,height:ph}); cv.getContext('2d').drawImage(img,0,0,pw,ph);
   return new Promise(r=>cv.toBlob(b=>r({blob:b,pw,ph}),'image/png'));
@@ -853,7 +933,7 @@ async function exportPNG(){
 /* ───────── variações ───────── */
 function variacoes(){
   const grid=$('#grid'), base=P.seed; grid.innerHTML='';
-  for(let i=1;i<=12;i++){const s=(base+i*7919)%1000000, el=h('div',{class:'cell',role:'button',tabindex:0},render({...P,seed:s},{foto:FOTO})+`<span>semente ${s}</span>`);
+  for(let i=1;i<=12;i++){const s=(base+i*7919)%1000000, el=h('div',{class:'cell',role:'button',tabindex:0},render({...P,seed:s},{...IMG()})+`<span>semente ${s}</span>`);
     el.onclick=()=>{memo();P.seed=s;grid.classList.remove('on');draw()}; grid.append(el)}
   const x=h('button',{type:'button',class:'fecha','aria-label':'Fechar variações'},ic('x')); x.onclick=()=>grid.classList.remove('on'); grid.append(x); icons();
   grid.classList.add('on');
@@ -878,8 +958,15 @@ addEventListener('keydown',e=>{
   if(e.key==='v'||e.key==='V'){const g=$('#grid');g.classList.contains('on')?g.classList.remove('on'):variacoes()}
   if(e.key==='Escape'){$('#grid').classList.remove('on');$('#exp').classList.remove('on');selecionar(null)}
 });
-$('#foto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
-  rd.onload=()=>{FOTO=rd.result;if(P.fotoArea==='nenhuma')P.fotoArea='direita';build();draw()};rd.readAsDataURL(f)});
+$('#foto').addEventListener('change',e=>{const f=e.target.files[0];if(f)poeFoto(FOTO_ALVO,f)});
+/* soltar foto na peça: em cima do frame vai para o frame; no resto vira foto de fundo */
+addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();$('#stage').classList.toggle('solta',!!e.target.closest?.('#stage'))}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#stage').classList.remove('solta')});
+addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.preventDefault();$('#stage').classList.remove('solta');
+  if(!e.target.closest?.('#stage'))return; const g=alvo(e); poeFoto(g?.dataset.el==='frame'?'frame':'fundo',e.dataTransfer.files[0])});
+/* Ctrl+V com imagem: frame selecionado recebe; senão, foto de fundo */
+addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(!f)return;
+  e.preventDefault(); poeFoto(SEL==='frame'?'frame':'fundo',f)});
 
 /* ───────── edição direta na peça: arrastar, duplo clique, teclado ───────── */
 const stage=$('#stage');
@@ -947,6 +1034,7 @@ function tamanhoSel(dir){
   const i=extraIdx(SEL), f=dir>0?1.08:1/1.08; memo();
   if(i>=0) P.extras=P.extras.map((x,j)=>j===i?{...x,fs:+Math.min(.4,Math.max(.012,(x.fs||.05)*f)).toFixed(4)}:x);
   else if(SEL==='logo') P.tamLogo=+Math.min(.5,Math.max(.04,P.tamLogo*f)).toFixed(4);
+  else if(SEL==='frame') P.tamFrame=+Math.min(1,Math.max(.12,P.tamFrame*f)).toFixed(4);
   else P.tamTitulo=+Math.min(.3,Math.max(.03,P.tamTitulo*f)).toFixed(4);
   build(); draw();
 }
@@ -954,6 +1042,7 @@ function apagarSel(){
   const i=extraIdx(SEL); memo();
   if(i>=0) P.extras=P.extras.filter((_,j)=>j!==i);
   else if(SEL==='logo') P.logo='nenhum';
+  else if(SEL==='frame') P.frame=false;
   else if(SEL==='sub') P.sub='';
   else if(SEL==='titulo') P.mostrarTexto=false;
   selecionar(null); build(); draw();
@@ -962,7 +1051,7 @@ stage.addEventListener('dblclick',e=>{ if(performance.now()-DUPLO_EM>600) duplo(
 stage.addEventListener('touchend',e=>{ if(performance.now()-DUPLO_EM<120) e.preventDefault() },{passive:false});
 function duplo(e){
   const g=alvo(e);
-  if(g){ if(g.dataset.el!=='logo') editar(g.dataset.el); return }
+  if(g){ if(g.dataset.el==='frame') pedeFoto('frame'); else if(g.dataset.el!=='logo') editar(g.dataset.el); return }
   const p=svgPt(e), G=geom(P); if(p.x<0||p.y<0||p.x>G.W||p.y>G.H) return;
   memo(); const fs=.05;
   P.extras=[...(P.extras||[]),{t:'',x:+((p.x-G.box.x)/G.box.w).toFixed(4),y:+((p.y-G.box.y-G.s*fs*.61)/G.box.h).toFixed(4),fs}];
@@ -1012,7 +1101,8 @@ function pintaCtx(r){
         box.append(btn(`<span class="par" style="background:linear-gradient(135deg,${c[0]} 50%,${c[1]} 50%)"></span>`,`Cores: ${n}`,()=>{memo();P.logoCor=n;build();draw()},P.logoCor===n))});
     } else {
       box.append(btn(ic('minus'),'Diminuir',()=>tamanhoSel(-1)), btn(ic('plus'),'Aumentar',()=>tamanhoSel(1)));
-      if(SEL!=='logo') box.append(btn(`${ic('type')}Editar`,'Editar texto',()=>editar(SEL)));
+      if(SEL==='frame') box.append(btn(`${ic('image-up')}Foto`,'Trocar foto do frame',()=>pedeFoto('frame')));
+      else box.append(btn(`${ic('type')}Editar`,'Editar texto',()=>editar(SEL)));
     }
     box.append(sep(), btn(ic('trash-2'),'Apagar',apagarSel));
     icons();
@@ -1027,10 +1117,11 @@ function pintaCtx(r){
 
 /* ───────── alças: arrastar um canto muda a escala ───────── */
 const ESCALA={
-  get:id=>{const i=extraIdx(id);return i>=0?(P.extras[i].fs||.05):id==='logo'?P.tamLogo:P.tamTitulo},
+  get:id=>{const i=extraIdx(id);return i>=0?(P.extras[i].fs||.05):id==='logo'?P.tamLogo:id==='frame'?P.tamFrame:P.tamTitulo},
   set:(id,v)=>{const i=extraIdx(id);
     if(i>=0) P.extras=P.extras.map((x,j)=>j===i?{...x,fs:+Math.min(.4,Math.max(.012,v)).toFixed(4)}:x);
     else if(id==='logo') P.tamLogo=+Math.min(.5,Math.max(.04,v)).toFixed(4);
+    else if(id==='frame') P.tamFrame=+Math.min(1,Math.max(.12,v)).toFixed(4);
     else P.tamTitulo=+Math.min(.3,Math.max(.03,v)).toFixed(4)}
 };
 let RZ=null;
@@ -1095,7 +1186,7 @@ function grupoSalvos(){
   SALVOS.lista.forEach(item=>{
     const base = item.tipo==='layout' ? {...DEFAULT,...item.P} : {...P,...item.P};
     const b=h('button',{type:'button',class:'sv','aria-label':`Aplicar ${item.nome}`},
-      `<div class="th2">${render({...base,_t:0},{foto:FOTO})}</div><b>${item.nome.replace(/[<>&]/g,'')}</b><small>${item.tipo}</small>`);
+      `<div class="th2">${render({...base,_t:0},{...IMG()})}</div><b>${item.nome.replace(/[<>&]/g,'')}</b><small>${item.tipo}</small>`);
     const x=h('span',{class:'x',role:'button','aria-label':`Remover ${item.nome}`},ic('x'));
     x.onclick=e=>{e.stopPropagation();apagaSalvo(item)};
     b.onclick=()=>aplicaSalvo(item); b.append(x); grid.append(b);
@@ -1119,7 +1210,7 @@ function passo(agora){
   if(!ANIM) return;
   const dt=Math.min(.1,(agora-ULT)/1000); ULT=agora;
   if(dt>=1/30-.002||!passo._f){ TEMPO+=dt; passo._f=1;
-    $('#stage').innerHTML = render(P,{guias:true,foto:FOTO,ocultar:EDIT,t:TEMPO}); pintaSel(); }
+    $('#stage').innerHTML = render(P,{guias:true,...IMG(),ocultar:EDIT,t:TEMPO}); pintaSel(); }
   else ULT-=dt*1000;
   requestAnimationFrame(passo);
 }
@@ -1139,7 +1230,7 @@ async function exportVideo(){
   rec.start(); toast('Gravando vídeo…');
   const inicio=performance.now();
   for(let f=0;f<total;f++){
-    const svg=render(P,{fontCSS:css,foto:FOTO,t:(t0+f/fps)||1e-3}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);   // t 0 é "parado" (na Abertura, o quadro final)
+    const svg=render(P,{fontCSS:css,...IMG(true),t:(t0+f/fps)||1e-3}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);   // t 0 é "parado" (na Abertura, o quadro final)
     const img=new Image(); img.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})); await img.decode();
     const alvo=inicio+f*1000/fps, falta=alvo-performance.now(); if(falta>0) await new Promise(r=>setTimeout(r,falta));
     cx.drawImage(img,0,0,pw,ph); track.requestFrame(); URL.revokeObjectURL(img.src);
@@ -1167,7 +1258,7 @@ function buildFolhaTabs(){
   const box=$('.folha-tabs'); box.innerHTML='';
   const s=h('div',{class:'seg full',role:'tablist'}), ind=h('span',{class:'ind'}); s.append(ind);
   const atual=document.body.dataset.aba==='formatos'?'formatos':UI.tab;
-  [['fundo','Fundo'],['texto','Texto'],['logo','Logo'],['formatos','Formatos']].forEach(([v,n])=>{
+  [['fundo','Fundo'],['foto','Foto'],['texto','Texto'],['logo','Logo'],['formatos','Formatos']].forEach(([v,n])=>{
     const b=h('button',{type:'button',role:'tab','aria-selected':atual===v,'aria-checked':atual===v},n);
     b.onclick=()=>{ if(v==='formatos') document.body.dataset.aba='formatos'; else { document.body.dataset.aba='ajustes'; UI.tab=v; buildParams() }
       if(document.body.dataset.folha==='peek') folha('half'); buildFolhaTabs(); icons() };

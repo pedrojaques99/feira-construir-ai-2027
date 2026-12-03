@@ -15,6 +15,22 @@ Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome
 | **Biofilia** | ramos (colonização de espaço) | Ramos que nascem das bordas e se ramificam até preencher o espaço livre, com a mesma lógica de composição do Híbrido. Atratores distribuídos por amostragem de Poisson ocupam o vazio por igual. As origens são escolhidas pelo espaço que alcançam, com a base pesando mais. Os ramos contornam texto e logo e engrossam do galho para o tronco. As pontas viram folhas-célula na grade, que giram como no Híbrido, e há clareiras reservadas para as pilhas de letras. Na animação, a planta cresce ao vivo e balança mais nas pontas. |
 | **Abertura** | vinheta de abertura (Canteiro/abertura) | Uma vinheta de 8 s. As hastes em degradê entram alternando de cima e de baixo. Depois, a faixa central se abre em pixels, com quadrados soltos na borda, e o logo surge no meio, subindo e se revelando de baixo para cima. Ao fim, o movimento acalma. Parada, a peça mostra o quadro final. O logo é o da aba Logo (variação e cores) e fica sempre no centro, do tamanho da faixa. Ao entrar no modo, a animação toca e o título sai (volta na aba Texto). Controles: pixels na largura, balanço das hastes, velocidade (1× fecha o laço em 8 s, a duração do vídeo), altura da faixa, tamanho do logo, cor da faixa e tons das hastes (Verdes, Lavanda, Claros, Escuros). |
 
+## Fotos (aba Foto)
+Vale para todos os geradores.
+- **Foto de fundo:** fica atrás do pattern. O **véu** tinge a foto na cor do fundo, para o pattern e o texto lerem bem.
+- **Frame com foto:** é um bloco preso na grade, por cima do pattern, e o pattern desvia dele.
+  - Você escolhe a proporção (1:1, 4:5, 3:2, 9:16), o tamanho, a posição e a borda (Areia, Floresta, Pistache, Lavanda).
+  - Na peça ele se comporta como o logo: arrastar move, os cantos mudam o tamanho, o duplo clique troca a foto e Delete apaga.
+- **Carregar:** clique na zona, solte o arquivo nela, solte direto na peça ou cole com **Ctrl+V**.
+  - Soltar ou colar em cima do frame (ou com o frame selecionado) troca a foto do frame. No resto da peça vira foto de fundo.
+- **Ajustes de cada foto:**
+  - **Foco:** clique ou arraste na miniatura para escolher o ponto que deve aparecer. As setas também movem o foco.
+  - **Zoom:** de 1× a 3×.
+  - **Tom:** Cor, P&B, Verde (duotone Mata → Pistache) ou Lavanda (Mata → Lavanda).
+- As fotos são reduzidas a 3200 px no lado maior. Não vão no link, mas saem embutidas no SVG, no PNG e no vídeo.
+  - Ao colar no Figma, o tom (filtro SVG) pode se perder. Nesse caso, use o PNG.
+- Teste: `node teste-foto.mjs <pasta>`, com o servidor ligado (11 verificações).
+
 **Layout** (vale nos dois modos): título com `/` para quebrar linha, em blocos em degrau (como na referência) ou texto solto. Tem linha de apoio e logo bicolor (vertical, horizontal ou ícone), com as cores ajustadas ao fundo. Os blocos de texto se encaixam na grade do gerador. O título reduz sozinho quando não cabe na largura.
 
 ## Formatos
