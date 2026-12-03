@@ -123,18 +123,19 @@ const ICO_SELO = {
 const SELO = {pilula:'#D4DCCC', icone:'#C9CE9C', tinta:'#2C4A2C', d:2.41, h:2.17, padL:2.95, padR:1.18, entre:.38, raio:.14}; // proporções do Figma (corpo = 1); raio quase reto, para casar com as células
 const tipoSelo = t => /\d/.test(t) ? 'data' : 'local';
 /* um selo: tipo 'data' | 'local'; x é a borda esquerda (alinha 'l'), direita ('r') ou centro ('c'); y é o topo */
+const TRACK_DISPLAY = -.04;   // Funnel Sans -4% em display/grande (título, selos, frases): regra do usuário 2027
 function selo(tipo,txt,x,y,fs,{alinha='l',claro=false}={}){
   // claro = selo sobre fundo claro: bloco Mata com texto Névoa (variante Fundo=Claro do Figma)
   const pil = claro ? SELO.tinta : SELO.pilula, tin = claro ? SELO.pilula : SELO.tinta;
   const T = String(txt).toUpperCase().replace(/\s*\|\s*/g,' | ').trim();
   const partes = tipo==='local' && T.includes('|') ? [[T.slice(0,T.indexOf('|')).trim(),700],[' '+T.slice(T.indexOf('|')),400]] : [[T,700]];
-  const tw = partes.reduce((a,[t,p])=>a+medir(t,fs,p),0), d = fs*SELO.d, ph = fs*SELO.h, w = fs*SELO.padL + tw + fs*SELO.padR;
+  const tw = partes.reduce((a,[t,p])=>a+medir(t,fs,p)+t.length*fs*TRACK_DISPLAY,0), d = fs*SELO.d, ph = fs*SELO.h, w = fs*SELO.padL + tw + fs*SELO.padR;
   if(alinha==='r') x -= w; else if(alinha==='c') x -= w/2;
   const I = ICO_SELO[tipo], ih = fs*(tipo==='data'?1.34:1.22), k = ih/I.h, iw = I.w*k;
   const svg = `<g class="selo"><rect x="${f2(x)}" y="${f2(y+(d-ph)/2)}" width="${f2(w)}" height="${f2(ph)}" rx="${f2(fs*SELO.raio)}" fill="${pil}"/>`
     + `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(d)}" height="${f2(d)}" rx="${f2(fs*SELO.raio)}" fill="${SELO.icone}"/>`
     + `<g transform="translate(${f2(x+d/2-iw/2)} ${f2(y+d/2-ih/2)}) scale(${(+k).toFixed(5)})" fill="${SELO.tinta}">${I.d.map(p=>`<path d="${p}" fill-rule="evenodd"/>`).join('')}</g>`
-    + `<text x="${f2(x+fs*SELO.padL)}" y="${f2(y+d/2+fs*.36)}" font-family="Funnel Sans" font-size="${f2(fs)}" letter-spacing="0" fill="${tin}">${partes.map(([t,p])=>`<tspan font-weight="${p}">${esc(t)}</tspan>`).join('')}</text></g>`;
+    + `<text x="${f2(x+fs*SELO.padL)}" y="${f2(y+d/2+fs*.36)}" font-family="Funnel Sans" font-size="${f2(fs)}" letter-spacing="${f2(fs*TRACK_DISPLAY)}" fill="${tin}">${partes.map(([t,p])=>`<tspan font-weight="${p}">${esc(t)}</tspan>`).join('')}</text></g>`;
   return {svg, x, y, w, h:d};
 }
 function medir(txt,fs,peso=600){ctx.font=`${peso} ${fs}px "Funnel Sans"`;return ctx.measureText(txt).width}
@@ -232,10 +233,10 @@ function layout(P,G,snapX,snapY){
     const rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
     const items=[], rects=[]; let y=y0;
     linhas.forEach((t,i)=>{
-      let w = medir(t,fs,pesoT) + pad*2; if(snapX) w = Math.ceil(w/snapX)*snapX;
+      let w = medir(t,fs,pesoT) + t.length*fs*TRACK_DISPLAY + pad*2; if(snapX) w = Math.ceil(w/snapX)*snapX;
       const x = x0 + (degrau && blocos && i%2 ? (snapX||fs*.4) : 0);
       if(blocos) items.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(rowH)}" fill="${fill}"/>`);
-      items.push(`<text x="${f2(x+pad)}" y="${f2(y+rowH/2+fs*.35)}" font-family="Funnel Sans" font-weight="${pesoT}" font-size="${f2(fs)}" letter-spacing="${f2(-fs*.01)}" fill="${blocos?txtBloco:txtLivre}">${esc(t)}</text>`);
+      items.push(`<text x="${f2(x+pad)}" y="${f2(y+rowH/2+fs*.35)}" font-family="Funnel Sans" font-weight="${pesoT}" font-size="${f2(fs)}" letter-spacing="${f2(fs*TRACK_DISPLAY)}" fill="${blocos?txtBloco:txtLivre}">${esc(t)}</text>`);
       rects.push({x,y,w:blocos?w:w+fs*.2,h:rowH,opaco:blocos}); y+=rowH;
     });
     return {items,rects,altura:y-y0};
@@ -849,5 +850,5 @@ function render(P, opts={}){
     + `</svg>`;
 }
 
-window.Maquina = {selo, tipoSelo, SELO, ordemCamadas, DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
+window.Maquina = {TRACK_DISPLAY, selo, tipoSelo, SELO, ordemCamadas, DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
 })();

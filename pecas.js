@@ -32,6 +32,7 @@ const icone = (k,x,y,t,cor) => `<g transform="translate(${f2(x)} ${f2(y)}) scale
 function Kx(G,P){
   const {box,s} = G, cs = G.W/P.celulas, out=[], res=[], claro = !M.escuro(M.FUNDOS[P.fundo]||C.mata);
   const up = v => Math.ceil(v/cs-1e-6)*cs, snap = v => Math.round(v/cs)*cs;
+  const LS = (fs,ls) => ls ?? (fs >= s*.05 ? M.TRACK_DISPLAY : 0);   // Funnel Sans -4% no tamanho display (regra 2027)
   const k = {
     G, box, s, cs, up, snap, W:G.W, H:G.H, claro,
     tinta: claro ? C.floresta : C.areia, tinta2: claro ? C.oliva : C.pistache,   // texto solto e logo seguem o fundo
@@ -39,12 +40,12 @@ function Kx(G,P){
     reserva(R,pad=0,opaco=false){ res.push({x:R.x-pad,y:R.y-pad,w:R.w+2*pad,h:R.h+2*pad,opaco}); return R },
     raw(svg){ out.push(svg) },
     /* bloco reto com texto (o idioma 2027); alinha: l | r | c (x é a borda/centro correspondente) */
-    largura(txt,{fs,peso=600,ls=0,ic=null,padX=.55,w0=0}={}){ if(ic==='data'||ic==='local') return M.selo(ic,txt,0,0,fs).w; return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
-    bloco(x,y,txt,{fs,fill=C.floresta,cor,peso=600,ls=0,ic=null,alinha='l',padX=.55,altura=1.9,w0=0,livre=false}={}){
+    largura(txt,{fs,peso=600,ls,ic=null,padX=.55,w0=0}={}){ ls=LS(fs,ls); if(ic==='data'||ic==='local') return M.selo(ic,txt,0,0,fs).w; return Math.max(w0, up(medir(txt,fs,peso)+txt.length*fs*ls+fs*padX*2+(ic?fs*1.45:0))) },
+    bloco(x,y,txt,{fs,fill=C.floresta,cor,peso=600,ls,ic=null,alinha='l',padX=.55,altura=1.9,w0=0,livre=false}={}){
       if(ic==='data'||ic==='local'){ // data e local: sempre os selos do Figma 2027 (mesmo componente da máquina)
         const hh = up(fs*M.SELO.d), S = M.selo(ic, txt, alinha==='l'?snap(x):x, snap(y)+(hh-fs*M.SELO.d)/2, fs, {alinha});
         out.push(S.svg); const R={x:S.x,y:snap(y),w:S.w,h:hh}; return livre ? R : k.reserva(R,0,true); }
-      cor = cor || (M.escuro(fill)?C.areia:C.mata);
+      cor = cor || (M.escuro(fill)?C.areia:C.mata); ls = LS(fs,ls);
       const icW = ic ? fs*1.45 : 0, tw = medir(txt,fs,peso) + txt.length*fs*ls;
       const w = Math.max(w0, up(tw + fs*padX*2 + icW)), h = up(fs*altura);
       x = alinha==='r' ? snap(x)-w : alinha==='c' ? snap(x-w/2) : snap(x); y = snap(y);
@@ -63,7 +64,8 @@ function Kx(G,P){
       return R;
     },
     /* texto sem bloco */
-    texto(x,y,txt,{fs,cor,peso=600,ls=0,anchor='start'}={}){
+    texto(x,y,txt,{fs,cor,peso=600,ls,anchor='start'}={}){
+      ls = LS(fs,ls);
       cor = cor===C.areia||!cor ? k.tinta : cor===C.pistache ? k.tinta2 : cor;
       const w = medir(txt,fs,peso) + txt.length*fs*ls;
       out.push(`<text x="${f2(x)}" y="${f2(y+fs*.8)}" text-anchor="${anchor}" font-family="Funnel Sans" font-weight="${peso}" font-size="${f2(fs)}" letter-spacing="${f2(fs*ls)}" fill="${cor}">${esc(txt)}</text>`);
