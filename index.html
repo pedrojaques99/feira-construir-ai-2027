@@ -396,7 +396,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203h"></script>
+<script src="engine.js?v=20261203i"></script>
 <script>
 const {desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -913,7 +913,7 @@ function buildParams(){
       P.galeria && GALERIA.length ? linha('tom',seg('galTrat',[['cor',GS('linear-gradient(90deg,#C4643A,#E3C24C,#5F803B,#4C7DB0)'),'Cor'],['pb',GS('linear-gradient(90deg,#000,#fff)'),'P&B'],['verde',GS('linear-gradient(90deg,#1E3320,#C9CE9C)'),'Verde'],['lavanda',GS('linear-gradient(90deg,#1E3320,#CDB4E8)'),'Lavanda']])) : null,
       P.galeria && GALERIA.length ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('shuffle')}Reposicionar`);
         b.onclick=()=>{memo();P.galSeed=(P.galSeed||0)+1;sync();draw()}; return b})() : null,
-      P.galeria ? h('div',{class:'svvazio'},'Várias fotos encaixadas em trechos das colunas, desbotando para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null),
+      P.galeria ? h('div',{class:'svvazio'},'Várias fotos que aparecem dentro dos pixels do pattern (sem pixel novo), acompanhando a animação, e desbotam para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null),
   );
 
   if(UI.tab==='camadas') pb.append(

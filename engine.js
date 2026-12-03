@@ -735,7 +735,9 @@ function abertura(P,G,r,uid,lay){
 }
 
 /* ───────── Fotos nas colunas: trechos das colunas viram foto, desbotando para a cor do fundo numa das pontas ─────────
-   Presas à grade do gerador; desviam do título, do logo e dos textos. As fotos se repetem em ciclo. */
+   Presas à grade do gerador; desviam do título, do logo e dos textos. As fotos se repetem em ciclo.
+   Não desenham pixel próprio: o render mascara a camada pelo pattern, então a foto só aparece dentro dos pixels
+   que o gerador fez e acompanha a animação. */
 function galeria(P,G,lay,snapX,snapY,fundo,uid){
   if(!P.galeria || !FOTOS_GAL.length) return {defs:'',body:''};
   const u = snapX || G.W/16, uy = snapY || u, k = P.galLarg>0 ? Math.round(P.galLarg) : Math.max(1,Math.round((G.W/u)/10)), cw = u*k;
@@ -778,10 +780,10 @@ function render(P, opts={}){
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
-    + `<defs>${gen.defs}${gal.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
+    + `<defs>${gen.defs}${gal.defs}${gal.body?`<filter id="${uid}branco" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter><mask id="${uid}galM" maskUnits="userSpaceOnUse" x="0" y="0" width="${G.W}" height="${G.H}"><use href="#${uid}pat" xlink:href="#${uid}pat" filter="url(#${uid}branco)"/></mask>`:''}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
     + `<g clip-path="url(#${uid}quadro)">`
     + (P.fundoFoto && FOTO_FUNDO && !oc.fotoFundo ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
-    + `<g id="fundo-gerado">${oc.pattern?'':gen.body}</g>${gal.body?`<g id="fotos-colunas">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
+    + `<g id="fundo-gerado"><g id="${uid}pat">${oc.pattern?'':gen.body}</g></g>${gal.body?`<g id="fotos-colunas" mask="url(#${uid}galM)">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
     + (opts.guias && G.b ? `<rect x="${G.b}" y="${G.b}" width="${G.box.w}" height="${G.box.h}" fill="none" stroke="#CDB4E8" stroke-width="${G.s*.002}" stroke-dasharray="${G.s*.01}"/>` : '')
     + `</svg>`;
 }
