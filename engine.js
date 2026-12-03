@@ -71,11 +71,14 @@ const DEFAULT = {
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
   frameEstilo:'reto', frameDissolve:3, frameSangra:false,
+  desvia:{}, folga:0, ocultos:{},   // camadas: de quais o pattern desvia (padrão: só o frame), folga do desvio, camadas escondidas
   galeria:false, galDens:.4, galLarg:0, galAlt:1, galFade:.5, galTrat:'cor', galSeed:0,   // várias fotos encaixadas nas colunas (largura 0 = automática)   // pixels: a foto se dissolve na grade; sangrar: encosta nas bordas da peça
   tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   entradaAb:'alterna', segAb:1, faixaY:.5, formaAb:1, soltosAb:1, quadroAb:7.5,
   pngEscala:2, dpi:150, tempo:0,
 };
+const DESVIA_PADRAO = {frame:true}; // o pattern passa por trás das caixas de texto e do logo; desvia só do frame
+const desviaDe = (P,id) => (P.desvia||{})[id] ?? DESVIA_PADRAO[id] ?? false;
 let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FOTOS_GAL = [], FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
 /* foto em "cover" com zoom e ponto de foco (fx, fy de 0 a 1); o <svg> aninhado recorta sem clipPath */
 const TRATAMENTOS = {cor:null, pb:['#000000','#FFFFFF'], verde:['#1E3320','#C9CE9C'], lavanda:['#1E3320','#CDB4E8']};
@@ -121,10 +124,12 @@ function layout(P,G,snapX,snapY){
   const fundo = P.modo==='mosaico'?FUNDOS[P.fundoM]:FUNDOS[P.fundo];
   const txtLivre = escuro(fundo)?C.areia:C.floresta;
   const blocos = P.estilo==='blocos';
+  const oc = P.ocultos||{};
   const grupo = (id,items,rects) => {
     const [dx,dy] = mov(id);
+    if(oc[id]) return {dx,dy};                              // camada escondida: não aparece nem reserva espaço
     out.grupos.push({id, dx, dy, items});
-    rects.forEach(R=>out.reserva.push({x:R.x+dx,y:R.y+dy,w:R.w,h:R.h,opaco:!!R.opaco}));
+    rects.forEach(R=>out.reserva.push({id,x:R.x+dx,y:R.y+dy,w:R.w,h:R.h,opaco:!!R.opaco}));
     return {dx,dy};
   };
   // frame com foto: bloco na grade, por cima do pattern (reservado e opaco: o fundo desvia)
@@ -764,19 +769,22 @@ function render(P, opts={}){
   const snapY = grade ? G.W/P.celulas : 0;
   const lay = layout(P,G,snapX,snapY);
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
+  // o pattern só desvia das camadas marcadas (e de tudo que vem do kit, sem id); a folga afasta o pattern delas
+  const todas = lay.reserva, fo = G.s*.1*(P.folga||0), oc = P.ocultos||{};
+  lay.reserva = todas.filter(R=>R.id==null || desviaDe(P,R.id)).map(R=>fo?{...R,x:R.x-fo,y:R.y-fo,w:R.w+fo*2,h:R.h+fo*2}:R);
   const fundo = P.modo==='mosaico' ? FUNDOS[P.fundoM] : FUNDOS[P.fundo];
   const gen = ({brotos, mosaico, hibrido, copa, abertura}[P.modo] || hibrido)(P,G,r,uid,lay);
-  const gal = galeria(P,G,lay,snapX,snapY,fundo,uid);
+  const gal = oc.galeria ? {defs:'',body:''} : galeria(P,G,{reserva:todas},snapX,snapY,fundo,uid); // fotos nas colunas nunca ficam sob o texto
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
     + `<defs>${gen.defs}${gal.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
     + `<g clip-path="url(#${uid}quadro)">`
-    + (P.fundoFoto && FOTO_FUNDO ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
-    + `<g id="fundo-gerado">${gen.body}</g>${gal.body?`<g id="fotos-colunas">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
+    + (P.fundoFoto && FOTO_FUNDO && !oc.fotoFundo ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
+    + `<g id="fundo-gerado">${oc.pattern?'':gen.body}</g>${gal.body?`<g id="fotos-colunas">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
     + (opts.guias && G.b ? `<rect x="${G.b}" y="${G.b}" width="${G.box.w}" height="${G.box.h}" fill="none" stroke="#CDB4E8" stroke-width="${G.s*.002}" stroke-dasharray="${G.s*.01}"/>` : '')
     + `</svg>`;
 }
 
-window.Maquina = {render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
+window.Maquina = {DESVIA_PADRAO, desviaDe, render, geom, medir, esc, f2, rng, PARES, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, RAMPAS, escuro};
 })();

@@ -160,6 +160,22 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 .fz .mira{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--areia);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
 .fz .dica{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:rgba(14,22,15,.72);color:var(--fg);font-size:10px;pointer-events:none}
 .fzb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cams{display:grid;gap:3px}
+.cam{display:flex;align-items:center;gap:2px;height:36px;padding:0 3px 0 2px;border-radius:var(--r-control);background:var(--row)}
+.cam .nm{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:8px;padding:0 6px;text-align:left;color:var(--fg);font-weight:600;font-size:12px}
+.cam .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam .nm .i{flex:none;color:var(--muted)}
+.cam.off .nm,.cam.off .nm .i{color:var(--dim)}
+.cam .ib{flex:none;width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--dim);transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.cam .ib:hover{color:var(--fg);background:var(--row-h)}
+.cam .ib[aria-pressed=true]{color:var(--pistache)}
+.cam .ib .i{width:15px;height:15px}
+.addt{display:flex;align-items:center;gap:6px;margin:10px 2px 4px;font-size:11px;font-weight:600;color:var(--muted)} .addt .i{width:13px;height:13px}
+.addc{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.addc button{height:34px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:var(--r-control);background:var(--row);color:var(--muted);font-weight:600;font-size:12px;
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.addc button:hover{color:var(--fg);background:var(--row-h)}
+@media (pointer:coarse){.cam{height:44px}.cam .ib{width:40px;height:40px}.addc button{height:42px}}
 .fz.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;min-height:0;cursor:default;border-style:solid;border-color:var(--line)}
 .fz.gal .gt{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--row)}
 .fz.gal .gt img{width:100%;height:100%;object-fit:cover;display:block}
@@ -380,9 +396,9 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203g"></script>
+<script src="engine.js?v=20261203h"></script>
 <script>
-const {render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
+const {desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
 if(P.modo==='bio') P.modo='hibrido'; // a Biofilia saiu: links antigos abrem no Híbrido
 const UI = {tab:'fundo', cat:localStorage.getItem('maquina-cat')};
@@ -415,6 +431,45 @@ async function poeFoto(alvo,file){
   if(alvo==='fundo') Object.assign(P,{fundoFoto:true,fundoZoom:1,fundoFx:.5,fundoFy:.5});
   if(alvo==='frame') Object.assign(P,{frame:true,frameZoom:1,frameFx:.5,frameFy:.5});
   build(); draw(); toast(alvo==='frame'?'Foto no frame':alvo==='fundo'?'Foto de fundo aplicada':'Foto aplicada');
+}
+/* ───────── camadas: da frente para trás; olho esconde, tracejado liga o desvio do pattern, lixeira remove ───────── */
+const NOME_MODO={brotos:'Brotos',mosaico:'Mosaico',hibrido:'Híbrido',copa:'Copa',abertura:'Abertura'};
+function camadas(){
+  const L=[];
+  (P.extras||[]).map((e,i)=>({e,i})).reverse().forEach(({e,i})=>L.push({id:'x'+i,nome:String(e.t||'').split('\n')[0].slice(0,24)||'Texto livre',ic:'type',desvio:true,
+    tira:()=>{P.extras=P.extras.filter((_,j)=>j!==i)}}));
+  if(P.mostrarTexto){ if(P.sub) L.push({id:'sub',nome:'Linha de apoio',ic:'text',desvio:true,tira:()=>{P.sub=''}});
+    L.push({id:'titulo',nome:'Título',ic:'heading',desvio:true,tira:()=>{P.mostrarTexto=false}}) }
+  if(P.logo!=='nenhum' && P.modo!=='abertura') L.push({id:'logo',nome:'Logo',ic:'badge',desvio:true,tira:()=>{P.logo='nenhum'}});
+  if(P.frame) L.push({id:'frame',nome:FOTOS.frame?'Frame com foto':'Frame (sem foto)',ic:'frame',desvio:true,tira:()=>{P.frame=false}});
+  if(P.galeria) L.push({id:'galeria',nome:`Fotos nas colunas · ${GALERIA.length}`,ic:'images',tira:()=>{P.galeria=false}});
+  L.push({id:'pattern',nome:`Pattern · ${NOME_MODO[P.modo]||P.modo}`,ic:'layout-grid'});
+  if(P.fundoFoto&&FOTOS.fundo) L.push({id:'fotoFundo',nome:'Foto de fundo',ic:'image',tira:()=>{P.fundoFoto=false}});
+  L.push({id:'_cor',nome:'Cor do fundo',ic:'paint-bucket',fixo:true});
+  return L;
+}
+function painelCamadas(){
+  const box=h('div',{class:'cams'}), oc=P.ocultos||{};
+  const ib=(icone,aria,fn,pressed)=>{const b=h('button',{type:'button',class:'ib','aria-label':aria,title:aria,...(pressed!=null?{'aria-pressed':pressed}:{})},ic(icone));b.onclick=e=>{e.stopPropagation();fn()};return b};
+  camadas().forEach(c=>{
+    const off=!!oc[c.id], r=h('div',{class:'cam'+(off?' off':'')});
+    const nm=h('button',{type:'button',class:'nm',title:c.nome},`${ic(c.ic)}<span>${c.nome.replace(/[<>&]/g,'')}</span>`);
+    if(!c.fixo && !['pattern','galeria','fotoFundo'].includes(c.id)) nm.onclick=()=>{ if(!off) selecionar(c.id) };
+    r.append(nm);
+    if(c.desvio){ const on=desviaDe(P,c.id); r.append(ib(on?'square-dashed':'square',on?'O pattern desvia desta camada (clique para passar por trás)':'O pattern passa por trás (clique para desviar)',()=>{memo();P.desvia={...(P.desvia||{}),[c.id]:!on};build();draw()},on)) }
+    if(!c.fixo) r.append(ib(off?'eye-off':'eye',off?'Mostrar':'Esconder',()=>{memo();P.ocultos={...oc,[c.id]:!off};if(!off&&SEL===c.id)selecionar(null);build();draw()}));
+    if(c.tira) r.append(ib('trash-2','Remover camada',()=>{memo();c.tira();const o={...oc};delete o[c.id];P.ocultos=o;if(SEL===c.id)selecionar(null);build();draw()}));
+    box.append(r);
+  });
+  const add=h('div',{class:'addc'}), novo=(icone,txt,fn)=>{const b=h('button',{type:'button'},`${ic(icone)}${txt}`);b.onclick=()=>{memo();fn();build();draw()};add.append(b)};
+  novo('type','Texto',()=>{P.extras=[...(P.extras||[]),{t:'Texto',x:.12,y:.45,fs:.06}];const id='x'+(P.extras.length-1);requestAnimationFrame(()=>requestAnimationFrame(()=>selecionar(id)))});
+  if(!P.frame) novo('frame','Frame com foto',()=>{P.frame=true});
+  if(!P.galeria) novo('images','Fotos nas colunas',()=>{P.galeria=true;if(!GALERIA.length)pedeFoto('galeria')});
+  if(!(P.fundoFoto&&FOTOS.fundo)) novo('image','Foto de fundo',()=>{if(FOTOS.fundo)P.fundoFoto=true;else pedeFoto('fundo')});
+  if(P.logo==='nenhum') novo('badge','Logo',()=>{P.logo='logo-horizontal'});
+  if(!P.mostrarTexto) novo('heading','Título',()=>{P.mostrarTexto=true});
+  box.append(h('div',{class:'addt'},`${ic('plus')}Adicionar`),add);
+  return box;
 }
 /* zona da galeria: solte várias; miniaturas com × para tirar */
 function zonaGaleria(){
@@ -861,6 +916,12 @@ function buildParams(){
       P.galeria ? h('div',{class:'svvazio'},'Várias fotos encaixadas em trechos das colunas, desbotando para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null),
   );
 
+  if(UI.tab==='camadas') pb.append(
+    grupo('Camadas',['desvia','folga','ocultos'], painelCamadas(),
+      slider('folga','folga do desvio',0,1,.01,{unit:'%',mult:100}),
+      h('div',{class:'svvazio'},'Olho mostra ou esconde sem perder nada. O quadrado tracejado liga o desvio: o pattern abre espaço em volta daquela camada, com a folga acima. Por padrão o pattern passa por trás do texto e do logo, e desvia só do frame.')),
+  );
+
   if(UI.tab==='texto') pb.append(
     grupo('Conteúdo',['mostrarTexto','titulo','sub'],
       linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
@@ -881,9 +942,8 @@ function buildParams(){
       r.append(t,del); return r}), (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('plus')}Texto livre`);
       b.onclick=()=>{memo();P.extras=[...(P.extras||[]),{t:'Texto',x:.12,y:.45,fs:.06}];const id='x'+(P.extras.length-1);build();draw();requestAnimationFrame(()=>requestAnimationFrame(()=>selecionar(id)))};
       return b})(), h('div',{class:'svvazio'},MOB?'Ou toque duas vezes na peça para escrever ali.':'Ou dê dois cliques na peça para escrever ali.')),
-    P.mostrarTexto ? grupo('Posição',['textoPos','protegerTexto','mov'],
-      linha('no quadro',seg('textoPos',[['auto','Auto'],['topo',GLIFO.tTopo,'Topo'],['centro',GLIFO.tCentro,'Centro'],['base',GLIFO.tBase,'Base']])),
-      P.modo!=='mosaico' ? linha('hastes desviam',seg('protegerTexto',[[false,'Off'],[true,'On']])) : null) : null,
+    P.mostrarTexto ? grupo('Posição',['textoPos','mov'],
+      linha('no quadro',seg('textoPos',[['auto','Auto'],['topo',GLIFO.tTopo,'Topo'],['centro',GLIFO.tCentro,'Centro'],['base',GLIFO.tBase,'Base']]))) : null,
   );
 
   if(UI.tab==='logo'){
@@ -911,8 +971,8 @@ function buildParams(){
 /* deck no estilo Blender: cada grupo vira uma aba, com ícone fixo na borda esquerda */
 const ICONE_GRUPO={'Gerador':'layout-grid','Hastes':'columns-3','Silhueta':'mountain','Grade':'grid-3x3','Blocos':'boxes','Célula':'square','Árvore':'tree-pine','Copa':'trees',
   'Tempo':'timer','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
-  'Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
-const SECOES={fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
+  'Camadas':'layers','Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
+const SECOES={camadas:'Camadas',fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
 function abasBlender(A,pb,modes,montar){
   const aba0=UI.tab, ger=grupo('Gerador',[],modes); ger.querySelector('.rs')?.remove();
   const cats=[{t:'fundo',g:ger}];
@@ -1358,7 +1418,7 @@ function buildFolhaTabs(){
   const box=$('.folha-tabs'); box.innerHTML='';
   const s=h('div',{class:'seg full',role:'tablist'}), ind=h('span',{class:'ind'}); s.append(ind);
   const atual=document.body.dataset.aba==='formatos'?'formatos':UI.tab;
-  [['fundo','Fundo'],['foto','Foto'],['texto','Texto'],['logo','Logo'],['formatos','Formatos']].forEach(([v,n])=>{
+  [['camadas','Camadas'],['fundo','Fundo'],['foto','Foto'],['texto','Texto'],['logo','Logo'],['formatos','Formatos']].forEach(([v,n])=>{
     const b=h('button',{type:'button',role:'tab','aria-selected':atual===v,'aria-checked':atual===v},n);
     b.onclick=()=>{ if(v==='formatos') document.body.dataset.aba='formatos'; else { document.body.dataset.aba='ajustes'; UI.tab=v; buildParams() }
       if(document.body.dataset.folha==='peek') folha('half'); buildFolhaTabs(); icons() };
