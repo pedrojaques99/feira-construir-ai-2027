@@ -123,16 +123,18 @@ const ICO_SELO = {
 const SELO = {pilula:'#D4DCCC', icone:'#C9CE9C', tinta:'#2C4A2C', d:2.41, h:2.17, padL:2.95, padR:1.18, entre:.38, raio:.14}; // proporções do Figma (corpo = 1); raio quase reto, para casar com as células
 const tipoSelo = t => /\d/.test(t) ? 'data' : 'local';
 /* um selo: tipo 'data' | 'local'; x é a borda esquerda (alinha 'l'), direita ('r') ou centro ('c'); y é o topo */
-function selo(tipo,txt,x,y,fs,{alinha='l'}={}){
+function selo(tipo,txt,x,y,fs,{alinha='l',claro=false}={}){
+  // claro = selo sobre fundo claro: bloco Mata com texto Névoa (variante Fundo=Claro do Figma)
+  const pil = claro ? SELO.tinta : SELO.pilula, tin = claro ? SELO.pilula : SELO.tinta;
   const T = String(txt).toUpperCase().replace(/\s*\|\s*/g,' | ').trim();
   const partes = tipo==='local' && T.includes('|') ? [[T.slice(0,T.indexOf('|')).trim(),700],[' '+T.slice(T.indexOf('|')),400]] : [[T,700]];
   const tw = partes.reduce((a,[t,p])=>a+medir(t,fs,p),0), d = fs*SELO.d, ph = fs*SELO.h, w = fs*SELO.padL + tw + fs*SELO.padR;
   if(alinha==='r') x -= w; else if(alinha==='c') x -= w/2;
   const I = ICO_SELO[tipo], ih = fs*(tipo==='data'?1.34:1.22), k = ih/I.h, iw = I.w*k;
-  const svg = `<g class="selo"><rect x="${f2(x)}" y="${f2(y+(d-ph)/2)}" width="${f2(w)}" height="${f2(ph)}" rx="${f2(fs*SELO.raio)}" fill="${SELO.pilula}"/>`
+  const svg = `<g class="selo"><rect x="${f2(x)}" y="${f2(y+(d-ph)/2)}" width="${f2(w)}" height="${f2(ph)}" rx="${f2(fs*SELO.raio)}" fill="${pil}"/>`
     + `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(d)}" height="${f2(d)}" rx="${f2(fs*SELO.raio)}" fill="${SELO.icone}"/>`
     + `<g transform="translate(${f2(x+d/2-iw/2)} ${f2(y+d/2-ih/2)}) scale(${(+k).toFixed(5)})" fill="${SELO.tinta}">${I.d.map(p=>`<path d="${p}" fill-rule="evenodd"/>`).join('')}</g>`
-    + `<text x="${f2(x+fs*SELO.padL)}" y="${f2(y+d/2+fs*.36)}" font-family="Funnel Sans" font-size="${f2(fs)}" letter-spacing="0" fill="${SELO.tinta}">${partes.map(([t,p])=>`<tspan font-weight="${p}">${esc(t)}</tspan>`).join('')}</text></g>`;
+    + `<text x="${f2(x+fs*SELO.padL)}" y="${f2(y+d/2+fs*.36)}" font-family="Funnel Sans" font-size="${f2(fs)}" letter-spacing="0" fill="${tin}">${partes.map(([t,p])=>`<tspan font-weight="${p}">${esc(t)}</tspan>`).join('')}</text></g>`;
   return {svg, x, y, w, h:d};
 }
 function medir(txt,fs,peso=600){ctx.font=`${peso} ${fs}px "Funnel Sans"`;return ctx.measureText(txt).width}
@@ -253,7 +255,8 @@ function layout(P,G,snapX,snapY){
     const subW = medir(P.sub.toUpperCase(),fsS,500);
     const subH = !P.sub ? 0 : selos ? itensS.length*fsSel*SELO.d + (itensS.length-1)*fsSel*SELO.entre : (blocos ? fsS*2.4 : fsS*1.6);
     const subRow = snapY && subH ? Math.ceil(subH/snapY)*snapY : subH;
-    const gap = selos && P.sub ? (snapY ? Math.max(snapY, Math.ceil(fs*.25/snapY)*snapY) : fs*.25) : blocos ? 0 : fs*.35;
+    const gS = blocos ? fs*.25 : fs*.5; // sem bloco, a descendente do título (p, g) precisa de ar
+    const gap = selos && P.sub ? (snapY ? Math.max(snapY, Math.ceil(gS/snapY)*snapY) : gS) : blocos ? 0 : fs*.35;
     const altura = linhas.length*rowH + (P.sub ? gap+subRow : 0);
     let pos = P.textoPos;
     if(pos==='auto') pos = P.modo!=='mosaico' ? ({baixo:'topo',topo:'base',espelho:'centro',esquerda:'topo',direita:'topo'})[P.orient] : 'base';
@@ -268,7 +271,7 @@ function layout(P,G,snapX,snapY){
     let faixa = [y0+dT.dy, y0+dT.dy+T.altura];
     if(P.sub && selos){
       const y = y0+T.altura+gap, it=[]; let w=0, yy=y;
-      itensS.forEach(t=>{ const S = selo(tipoSelo(t), t, x0, yy, fsSel); it.push(S.svg); w=Math.max(w,S.w); yy+=S.h+fsSel*SELO.entre });
+      itensS.forEach(t=>{ const S = selo(tipoSelo(t), t, x0, yy, fsSel, {claro:!escuro(fundo)}); it.push(S.svg); w=Math.max(w,S.w); yy+=S.h+fsSel*SELO.entre });
       const dS = grupo('sub',it,[{x:x0,y,w,h:subH,opaco:true}]);
       faixa = [Math.min(faixa[0],y+dS.dy), Math.max(faixa[1],y+dS.dy+subRow)];
     } else if(P.sub){
