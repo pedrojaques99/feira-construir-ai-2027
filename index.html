@@ -431,7 +431,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203o"></script>
+<script src="engine.js?v=20261203p"></script>
 <script>
 const {ordemCamadas, desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -871,8 +871,9 @@ function buildParams(){
       slider('ritmo','ondulação',.02,1.5,.01,{unit:'%',mult:100}),
       slider('jitter','irregularidade',0,.3,.01,{unit:'%',mult:100}),
       slider('vel','velocidade da onda',0,2,.01,{unit:'×',dec:2})),
-    grupo('Cor',['fundo','par','brilho','lavanda'],
+    grupo('Cor',['ceu','fundo','par','brilho','lavanda'],
       amostras('fundo','fundo',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
+      slider('ceu','céu (degradê)',0,1,.01,{unit:'%',mult:100}),
       linha('hastes',pares()),
       slider('brilho','brilho',0,1,.01,{unit:'%',mult:100}),
       slider('lavanda','lavanda',0,.6,.01,{unit:'%',mult:100})),
@@ -894,8 +895,9 @@ function buildParams(){
       slider('ritmoCel','giros por segundo',.05,2,.01,{unit:'/s',dec:2}),
       linha('letras',seg('letrasOn',[[false,'Off'],[true,'On']])),
       P.letrasOn!==false ? slider('letras','colunas de letras',0,1,.01,{unit:'%',mult:100}) : null),
-    grupo('Cor',['fundo','par','brilho','lavanda'],
+    grupo('Cor',['ceu','fundo','par','brilho','lavanda'],
       amostras('fundo','fundo',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
+      slider('ceu','céu (degradê)',0,1,.01,{unit:'%',mult:100}),
       linha('hastes',pares()),
       slider('brilho','brilho',0,1,.01,{unit:'%',mult:100}),
       slider('lavanda','lavanda',0,.6,.01,{unit:'%',mult:100})),
@@ -930,8 +932,9 @@ function buildParams(){
     grupo('Letras',['letrasOn','letras'],
       linha('letras',seg('letrasOn',[[false,'Off'],[true,'On']])),
       P.letrasOn ? slider('letras','colunas de letras',0,1,.01,{unit:'%',mult:100}) : null),
-    grupo('Cor',['fundo','par','brilho'],
+    grupo('Cor',['ceu','fundo','par','brilho'],
       amostras('fundo','fundo',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
+      slider('ceu','céu (degradê)',0,1,.01,{unit:'%',mult:100}),
       linha('cores',pares()),
       slider('brilho','brilho',0,1,.01,{unit:'%',mult:100})),
   );
@@ -952,7 +955,7 @@ function buildParams(){
       slider('velAb','velocidade (1× = 8 s)',.5,2,.01,{unit:'×',dec:2}),
       slider('quadroAb','quadro parado',2,8,.05,{unit:' s',dec:2}),
       h('div',{class:'svvazio'},'O quadro parado é o que aparece com a animação pausada e sai no PNG e no SVG.')),
-    grupo('Cor',['fundo','tonsAb'],
+    grupo('Cor',['ceu','fundo','tonsAb'],
       amostras('fundo','faixa',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
       linha('hastes',seg('tonsAb',[['verdes',GS('linear-gradient(90deg,#D4DCCC,#ADB85C,#5F803B,#3F5E28)'),'Verdes'],['lavanda',GS('linear-gradient(90deg,#DFD1EE,#CDB4E8,#9C8AAE,#C9CE9C)'),'Lavanda'],['claros',GS('linear-gradient(90deg,#F1EEE6,#D4DCCC,#C9CE9C,#CDB4E8)'),'Claros'],['escuros',GS('linear-gradient(90deg,#1E3320,#2C4A2C,#3F5E28,#879760)'),'Escuros']]))),
   );
@@ -1028,11 +1031,12 @@ function buildParams(){
   );
 
   if(UI.tab==='texto') pb.append(
-    grupo('Conteúdo',['mostrarTexto','titulo','sub','subEstilo'],
+    grupo('Conteúdo',['mostrarTexto','titulo','sub','subEstilo','tamSelo'],
       linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
       P.mostrarTexto ? texto('titulo','Título — Enter quebra a linha',2) : null,
       P.mostrarTexto ? texto('sub','Data · local (separe com ·; no local, antes da | sai em negrito)') : null,
-      P.mostrarTexto && P.sub ? linha('data e local',seg('subEstilo',[['selos','Selos'],['linha','Linha']])) : null),
+      P.mostrarTexto && P.sub ? linha('data e local',seg('subEstilo',[['selos','Selos'],['linha','Linha']])) : null,
+      P.mostrarTexto && P.sub && (P.subEstilo||'selos')==='selos' ? slider('tamSelo','tamanho dos selos',.5,2,.01,{unit:'×',dec:2}) : null),
     P.mostrarTexto ? grupo('Estilo',['estilo','bloco','pesoTitulo','tamTitulo','margem'],
       linha('título',seg('estilo',[['blocos','Em blocos'],['livre','Livre']])),
       P.estilo==='blocos' ? amostras('bloco','cor do bloco',[['floresta','Verde Floresta'],['mata','Verde Mata'],['oliva','Verde Oliva'],['pistache','Pistache'],['lavanda','Lavanda'],['areia','Areia']]) : null,

@@ -59,7 +59,7 @@ const DEFAULT = {
   // mosaico
   fundoM:'areia', celulas:32, densidade:.18, borda:.6, letras:.35, lavandaM:.12, fotoArea:'nenhuma', esporos:.55, alcance:.35,
   // layout
-  titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
+  titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', tamSelo:1, ceu:.7, mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
   logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto',
   // export
@@ -237,7 +237,9 @@ function layout(P,G,snapX,snapY){
     fs = Math.min(fs, util/(maior + (blocos?.64+.5:0)));
     const fsS = fs*.3;
     const lh = blocos ? fs*1.22 : fs*1.02, rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
-    const selos = (P.subEstilo||'selos')==='selos', itensS = String(P.sub||'').split(/\s*·\s*/).filter(Boolean), fsSel = fs*.27;
+    // peças largas (testeira, outdoor, tapume): os selos crescem com a proporção para não sumirem
+    const largo = Math.min(1.8, Math.max(1, Math.sqrt((box.w/box.h)/1.8)));
+    const selos = (P.subEstilo||'selos')==='selos', itensS = String(P.sub||'').split(/\s*·\s*/).filter(Boolean), fsSel = fs*.27*largo*(P.tamSelo??1);
     const subW = medir(P.sub.toUpperCase(),fsS,500);
     const subH = !P.sub ? 0 : selos ? itensS.length*fsSel*SELO.d + (itensS.length-1)*fsSel*SELO.entre : (blocos ? fsS*2.4 : fsS*1.6);
     const subRow = snapY && subH ? Math.ceil(subH/snapY)*snapY : subH;
@@ -795,6 +797,16 @@ function galeria(P,G,lay,snapX,snapY,fundo,uid){
   return {defs:defs.join(''), body:out.join('')};
 }
 
+/* ───────── Céu: o fundo em degradê dos fundos do Figma 2027 (seção 220:2119) ─────────
+   Escuro onde as hastes não chegam e mais claro onde elas nascem; ceu 0 = cor chapada. */
+function ceuSVG(P,G,fundo,uid){
+  const k = ['mosaico','abertura'].includes(P.modo) ? 0 : (P.ceu??0); if(!(k>0)) return `<rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`;
+  const claro = escuro(fundo) ? mix(fundo,C.oliva,.55*k) : mix(fundo,C.salvia,.6*k), topo = escuro(fundo) ? mix(fundo,'#000000',.18*k) : fundo;
+  const cima = P.modo==='brotos' && P.orient==='topo';
+  return `<linearGradient id="${uid}ceu" x1="0" y1="${cima?1:0}" x2="0" y2="${cima?0:1}"><stop stop-color="${topo}"/><stop offset=".85" stop-color="${claro}"/></linearGradient>`
+    + `<rect width="${G.W}" height="${G.H}" fill="url(#${uid}ceu)"/>`;
+}
+
 /* ───────── Render ───────── */
 let UID = 0;
 function render(P, opts={}){
@@ -816,7 +828,7 @@ function render(P, opts={}){
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
-    + `<defs>${gen.defs}${gal.defs}${gal.body?`<filter id="${uid}branco" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter><mask id="${uid}galM" maskUnits="userSpaceOnUse" x="0" y="0" width="${G.W}" height="${G.H}"><use href="#${uid}pat" xlink:href="#${uid}pat" filter="url(#${uid}branco)"/></mask>`:''}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
+    + `<defs>${gen.defs}${gal.defs}${gal.body?`<filter id="${uid}branco" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter><mask id="${uid}galM" maskUnits="userSpaceOnUse" x="0" y="0" width="${G.W}" height="${G.H}"><use href="#${uid}pat" xlink:href="#${uid}pat" filter="url(#${uid}branco)"/></mask>`:''}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)||gal.body?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs>${ceuSVG(P,G,fundo,uid)}`
     + `<g clip-path="url(#${uid}quadro)">`
     + (P.fundoFoto && FOTO_FUNDO && !oc.fotoFundo ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
     + `<g id="fundo-gerado"><g id="${uid}pat">${oc.pattern?'':gen.body}</g></g>${gal.body?`<g id="fotos-colunas" mask="url(#${uid}galM)">${gal.body}</g>`:''}<g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`

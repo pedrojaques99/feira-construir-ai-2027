@@ -19,6 +19,11 @@ Dê dois cliques em `abrir-maquina.bat`, ou abra o `index.html` direto no Chrome
 Iguais aos componentes "Data" e "Expocentro Local" do Figma 2027 (nó 212:225): bloco Névoa (#D4DCCC), texto Mata Atlântica (#2C4A2C) em Funnel Sans Bold e ícone num quadrado Broto (#C9CE9C), com cantos quase retos para acompanhar as células.
 - **Na máquina:** a linha de apoio vira selos por padrão. Separe os itens com `·`; no local, o que vem antes da `|` sai em negrito. Para voltar à linha antiga, use **data e local → Linha** na aba Texto.
 - **No kit:** todo bloco de data e local usa o mesmo selo.
+- **Tamanho:** os selos acompanham o título e crescem sozinhos em peças largas (testeira, outdoor, tapume). O controle **tamanho dos selos** ajusta à mão.
+
+## Céu (aba Fundo → Cor)
+
+O fundo vira um degradê como os da seção Fundos do Figma 2027 (220:2119): escuro onde as hastes não chegam e mais claro onde elas nascem. Padrão 70%; em 0 volta a cor chapada. Não vale no Mosaico nem na Abertura.
 - **No código:** `Maquina.selo(tipo, texto, x, y, corpo)` desenha um selo (tipo `data` ou `local`).
 
 ## Camadas (aba Camadas)
