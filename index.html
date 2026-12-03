@@ -419,6 +419,7 @@ function pintaHist(){const u=$('#undo'),r=$('#redo');if(u)u.disabled=!HIST.pilha
 const ALEA={
   orient:['baixo','baixo','baixo','baixo','topo','espelho','esquerda','direita'],
   esporos:[.3,.8], alcance:[.2,.5], vento:[.2,.9], ramos:[.3,.85], arvores:r=>r()<.8?0:+(.15+r()*.15).toFixed(2), abertura:[.55,.9], galhos:[.3,.9], aneis:[.3,1], folhagem:[.65,1], arvTam:[.8,1.4], celTam:[.8,1.5], celForma:r=>['vertical','horizontal','misto','misto','quadrado'][Math.floor(r()*5)], celComp:[2,7], celVao:[.06,.2], animCopa:['vento','crescer','respirar','seiva','queda','montar','giro'], giroCel:[.3,.9], ritmoCel:[.25,.9], padraoCel:['cubo','cubo','cubo','onda','centro','aleatorio'], niveis:[5,10,1], colunas:[10,30,1], desloc:[.4,.65], degrau:[.18,.42], brilho:[.35,.65], ritmo:[.2,.9], jitter:[.04,.18],
+  tonsAb:['verdes','verdes','verdes','lavanda','claros','escuros'], faixaAb:[.7,1.3], balancoAb:[.3,.8], tamLogoAb:[.8,1.15],
   par:['original','original','original','pistache','salvia','lavanda','floresta'],
   altMin:[.35,.7], altMax:[.75,1], fundo:['mata','mata','mata','floresta','floresta','areia','salvia'],
   lavanda:r=>r()<.7?0:+(.05+r()*.2).toFixed(2),
@@ -441,12 +442,14 @@ const CHAVES_MODO={brotos:['orient','niveis','colunas','desloc','degrau','ritmo'
   mosaico:['celulas','densidade','borda','letras','lavandaM','fundoM','giroCel','ritmoCel','padraoCel'],
   hibrido:['celulas','altMin','altMax','ritmo','fundo','par','brilho','esporos','alcance','letras','giroCel','ritmoCel','padraoCel'],
   copa:['arvTam','celTam','celForma','celComp','celVao','arvores','abertura','galhos','aneis','folhagem','esporos','alcance','animCopa','fundo','par','brilho'],
-  bio:['ramos','vento','celulas','giroCel','padraoCel','ritmoCel','letras','fundo','par','brilho']};
+  bio:['ramos','vento','celulas','giroCel','padraoCel','ritmoCel','letras','fundo','par','brilho'],
+  abertura:['celulas','balancoAb','faixaAb','tamLogoAb','fundo','tonsAb']};
 function aleatorio(){memo();sorteia([...CHAVES_MODO[P.modo],'estilo','bloco','textoPos','tamTitulo','margem','logoPos','tamLogo']);
   P.mov={};P.seed=Math.floor(Math.random()*1e6);build();draw()}
 
 function set(k,v){
   if(k==='animCopa'){ P.tempo=0; TEMPO=0; if(!ANIM) alternaAnim() }   // escolher uma animação já toca, do começo
+  if(k==='modo'&&v==='abertura'&&P.modo!=='abertura'){ memo(); P.mostrarTexto=false; P.tempo=0; TEMPO=0; if(!ANIM) alternaAnim() }   // a vinheta já toca, sem o título por cima (volta na aba Texto)
   if(P[k]===v) return; memo(); P[k]=v; if(ESTRUTURAL.has(k)) build(); else { sync(); } draw(); }
 function lerHash(){try{return location.hash.length>1?JSON.parse(decodeURIComponent(atob(location.hash.slice(1)))):{}}catch{return{}}}
 function escreverHash(){const d={};for(const k in P)if(JSON.stringify(P[k])!==JSON.stringify(DEFAULT[k]))d[k]=P[k];history.replaceState(null,'','#'+btoa(encodeURIComponent(JSON.stringify(d))))}
@@ -619,7 +622,7 @@ function buildParams(){
   const A=$('#params'); A.innerHTML=''; A.dataset.tab=UI.tab;
   A.append(botaoDobra('params','panel-right-close','Recolher parâmetros'));
   const ph=h('div',{class:'ph'}), modes=h('div',{class:'modes',role:'radiogroup','aria-label':'Gerador'});
-  [['brotos','Brotos'],['mosaico','Mosaico'],['hibrido','Híbrido'],['copa','Copa'],['bio','Biofilia']].forEach(([v,n])=>{const b=h('button',{type:'button',class:'mode',role:'radio','aria-checked':P.modo===v,'data-m':v},`<span>${n}</span>`);
+  [['brotos','Brotos'],['mosaico','Mosaico'],['hibrido','Híbrido'],['copa','Copa'],['bio','Biofilia'],['abertura','Abertura']].forEach(([v,n])=>{const b=h('button',{type:'button',class:'mode',role:'radio','aria-checked':P.modo===v,'data-m':v},`<span>${n}</span>`);
     b.onclick=()=>set('modo',v); modes.append(b)});
   const tabs=h('div',{class:'tabs'});
   const T={tab:UI.tab}; // segmentado de abas não é parâmetro: usa objeto próprio
@@ -726,6 +729,19 @@ function buildParams(){
       linha('cores',pares()),
       slider('brilho','brilho',0,1,.01,{unit:'%',mult:100}),
       slider('lavanda','lavanda',0,.6,.01,{unit:'%',mult:100})),
+  );
+
+  if(UI.tab==='fundo' && P.modo==='abertura') pb.append(
+    grupo('Hastes',['celulas','balancoAb','velAb'],
+      slider('celulas','pixels na largura',12,80,1),
+      slider('balancoAb','balanço das hastes',0,1,.01,{unit:'%',mult:100}),
+      slider('velAb','velocidade (1× = 8 s)',.5,2,.01,{unit:'×',dec:2})),
+    grupo('Faixa e logo',['faixaAb','tamLogoAb'],
+      slider('faixaAb','altura da faixa',.4,1.6,.01,{unit:'%',mult:100}),
+      slider('tamLogoAb','tamanho do logo',.4,1.4,.01,{unit:'×',dec:2})),
+    grupo('Cor',['fundo','tonsAb'],
+      amostras('fundo','faixa',[['mata','Verde Mata'],['floresta','Verde Floresta'],['areia','Areia'],['salvia','Sálvia'],['lavanda','Lavanda']]),
+      linha('hastes',seg('tonsAb',[['verdes','Verdes'],['lavanda','Lavanda'],['claros','Claros'],['escuros','Escuros']]))),
   );
 
   if(UI.tab==='fundo' && P.modo==='mosaico') pb.append(
@@ -1124,7 +1140,7 @@ $('#sel').addEventListener('pointerup',()=>{ if(RZ){RZ=null;build();draw()} });
 const SALVOS={lista:[],remoto:false,nomeando:null};
 const CHAVES_ESTILO=['modo','orient','colunas','desloc','degrau','altMin','altMax','niveis','ritmo','jitter','vel','fundo','par','brilho','lavanda',
   'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','tamTitulo','margem','logo','logoCor','tamLogo','seed',
-  'giroCel','ritmoCel','padraoCel','letrasOn','ramos','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao'];
+  'giroCel','ritmoCel','padraoCel','letrasOn','ramos','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb'];
 async function carregaSalvos(){
   try{const r=await fetch('api/salvos',{cache:'no-store'});if(!r.ok)throw 0;SALVOS.lista=await r.json();SALVOS.remoto=true}
   catch{SALVOS.lista=JSON.parse(localStorage.getItem('maquina-salvos')||'[]');SALVOS.remoto=false}
@@ -1214,7 +1230,7 @@ async function exportVideo(){
   rec.start(); toast('Gravando vídeo…');
   const inicio=performance.now();
   for(let f=0;f<total;f++){
-    const svg=render(P,{fontCSS:css,...IMG(true),t:t0+f/fps}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);
+    const svg=render(P,{fontCSS:css,...IMG(true),t:(t0+f/fps)||1e-3}).replace('<svg ',`<svg width="${pw}" height="${ph}" `);   // t 0 é "parado" (na Abertura, o quadro final)
     const img=new Image(); img.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})); await img.decode();
     const alvo=inicio+f*1000/fps, falta=alvo-performance.now(); if(falta>0) await new Promise(r=>setTimeout(r,falta));
     cx.drawImage(img,0,0,pw,ph); track.requestFrame(); URL.revokeObjectURL(img.src);

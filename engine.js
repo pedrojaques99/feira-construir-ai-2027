@@ -70,6 +70,7 @@ const DEFAULT = {
   // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
   fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
   frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
+  tonsAb:'verdes', faixaAb:1, balancoAb:.5, tamLogoAb:1, velAb:1,   // abertura
   pngEscala:2, dpi:150, tempo:0,
 };
 let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
@@ -141,7 +142,7 @@ function layout(P,G,snapX,snapY){
     grupo('frame', it, [{x, y, w:fw, h:fh, opaco:true}]);
   }
   // logo
-  if(P.logo!=='nenhum'){
+  if(P.logo!=='nenhum' && P.modo!=='abertura'){   // na Abertura o logo é do gerador (surge no centro)
     const L = LOGOS[P.logo], lh = s*P.tamLogo*(P.logo==='logo-horizontal'?.55:1), lw = lh*L.w/L.h;
     const x = P.logoPos.includes('l') ? box.x+m : P.logoPos.includes('r') ? box.x+box.w-m-lw : box.x+(box.w-lw)/2;
     const y = P.logoPos.includes('t') ? box.y+m : P.logoPos.includes('b') ? box.y+box.h-m-lh : box.y+(box.h-lh)/2;
@@ -767,19 +768,89 @@ function mosaico(P,G,r,uid,lay){
   return {defs:defs.join(''), body:out.join('')};
 }
 
+/* ───────── Gerador 6: Abertura — vinheta de 8 s: as hastes entram alternando de cima e de baixo,
+   a faixa central se abre em pixels e o logo surge no meio. Parado (tempo 0), mostra o quadro final. ───────── */
+const ABERTURA_T = {entra:1.6, abre:2.2, abreDur:2, logo:3.6, logoDur:1.4, fim:7.5, laco:8};
+const TONS_AB = {
+  verdes:  {hastes:[C.salvia,'#C9D3C2','#B5C2AE',C.pistache,C.lima,C.olivaSol,C.oliva,C.folha,C.musgo,'#8E9E89'], quadros:[C.salvia,C.pistache,C.lima,C.oliva,C.folha,C.musgo]},
+  lavanda: {hastes:[mix(C.lavanda,C.areia,.5),C.lavanda,mix(C.lavanda,C.mata,.15),mix(C.lavanda,C.mata,.3),mix(C.lavanda,C.mata,.45),C.salvia,C.pistache], quadros:[mix(C.lavanda,C.areia,.5),C.lavanda,mix(C.lavanda,C.mata,.3),C.pistache,C.areia]},
+  claros:  {hastes:[C.areia,'#E6E3D6',C.salvia,C.pistache,'#E3E6CC',C.lavanda,'#B8BFA8'], quadros:[C.areia,C.pistache,C.salvia,C.lavanda,C.oliva]},
+  escuros: {hastes:[C.mata,C.floresta,C.musgo,'#4E683C',C.folha,C.oliva], quadros:[C.folha,C.oliva,C.floresta,C.pistache]},
+};
+const ABERTURAS = new Map();
+function planoAbertura(P,G,cs,cols,rows){
+  const chave=[P.seed,cols,rows].join('|');
+  if(ABERTURAS.has(chave)) return ABERTURAS.get(chave);
+  const R=rng(P.seed+404), faixas=[], sorte=[], forma=[];
+  for(let c=0;c<cols;c++){                    // cada coluna: faixa contínua de segmentos em degradê que se repete
+    const segs=[]; let len=0;
+    while(len<rows*2){ const n=2+Math.floor(R()*7); segs.push({y:len,n,a:Math.floor(R()*1000),b:Math.floor(R()*1000)}); len+=n; }
+    faixas.push({segs,len,fase:R()*Math.PI*2,vel:.35+R()*.35,dir:c%2?1:-1,amp:1.5+R()*2.5,atraso:R()*.5,base:Math.floor(R()*len)});
+  }
+  for(let i=0;i<cols*rows;i++) sorte.push([R(),R(),Math.floor(R()*1000)]);
+  for(let c=0;c<cols;c++){ const u=(c+.5)/cols*2-1; forma.push(1-.3*u*u+(R()-.5)*.35); }
+  const plano={faixas,sorte,forma};
+  if(ABERTURAS.size>40) ABERTURAS.clear(); ABERTURAS.set(chave,plano); return plano;
+}
+function abertura(P,G,r,uid,lay){
+  const {W,H}=G, T=ABERTURA_T, cols=Math.max(4,Math.round(P.celulas)), cs=W/cols, rows=Math.ceil(H/cs);
+  const {faixas,sorte,forma}=planoAbertura(P,G,cs,cols,rows);
+  const tons=TONS_AB[P.tonsAb]||TONS_AB.verdes, hastes=tons.hastes, quadros=tons.quadros, fundo=FUNDOS[P.fundo]||C.floresta;
+  // tempo da vinheta: 0 (parado) = quadro final; animando, fecha o laço em 8 s na velocidade 1×
+  const t0=P._t||0, t = t0 ? (((t0*(P.velAb??1))%T.laco)+T.laco)%T.laco : T.fim;
+  const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3), easeIO=x=>x<=0?0:x>=1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, c01=x=>Math.max(0,Math.min(1,x));
+  const out=[], defs=[], grads=new Map();
+  const grad=(a,b)=>{ const k=a+b; let id=grads.get(k);
+    if(!id){ id=`${uid}ab${grads.size}`; grads.set(k,id); defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`); }
+    return id; };
+  const fg=cs*.01;
+  // 1. hastes
+  const calma=c01((t-T.logo)/2);
+  faixas.forEach((s,c)=>{
+    const x=c*cs, pe=ease((t-s.atraso*.6)/T.entra), entra=(1-pe)*H*1.1*s.dir;
+    const amp=s.amp*(P.balancoAb??.5)*2*(1-.7*calma), osc=Math.sin(t*s.vel*2.2+s.fase)*amp*cs;
+    let off=(s.base*cs+entra+osc)%(s.len*cs); if(off>0) off-=s.len*cs;
+    for(let k=0; off+k*s.len*cs<H; k++){ const y0=off+k*s.len*cs;
+      for(const g of s.segs){ const y=y0+g.y*cs, hh=g.n*cs; if(y>H||y+hh<0) continue;
+        out.push(`<rect x="${f2(x-fg)}" y="${f2(y-fg)}" width="${f2(cs+fg*2)}" height="${f2(hh+fg*2)}" fill="url(#${grad(hastes[g.a%hastes.length],hastes[g.b%hastes.length])})"/>`); } }
+  });
+  // 2. faixa central que se abre em pixels (cada linha agrupa as células vizinhas da mesma cor)
+  const abre=easeIO((t-T.abre)/T.abreDur);
+  if(abre>0){
+    const cy=H/2/cs, base=rows*(W<H?.2:.32)*(P.faixaAb??1), livre=W<H?2.6:2.4;
+    for(let l=0;l<rows;l++){ let ini=-1, cor=null;
+      const fecha=c=>{ if(cor) out.push(`<rect x="${f2(ini*cs-fg)}" y="${f2(l*cs-fg)}" width="${f2((c-ini)*cs+fg*2)}" height="${f2(cs+fg*2)}" fill="${cor}"/>`); };
+      for(let c=0;c<=cols;c++){ let f=null;
+        if(c<cols){ const meia=base*forma[c]*abre, [j,p,ti]=sorte[c*rows+l], dr=Math.abs(l+.5-cy), d=dr/Math.max(meia,.001)+(j-.5)*.45;
+          if(d<.7){ f=fundo; if(d>.4&&p<.14&&dr>livre) f=quadros[ti%quadros.length]; }
+          else if(d<1.05) f = p<.5||dr<=livre ? fundo : quadros[ti%quadros.length]; }
+        if(f!==cor){ fecha(c); ini=c; cor=f; } }
+    }
+  }
+  // 3. logo surge no centro, subindo um pouco e se revelando de baixo para cima
+  const p=ease((t-T.logo)/T.logoDur), L=LOGOS[P.logo];
+  if(p>0 && L){
+    const k=P.tamLogoAb??1, alto=rows*cs*(W<H?.2:.32)*(P.faixaAb??1)*.75*k, lw=Math.min(W*(W<H?.66:.5)*k, alto*L.w/L.h), lh=lw*L.h/L.w, x=(W-lw)/2, y=(H-lh)/2+(1-p)*cs*1.2;
+    const par=LOGO_CORES[P.logoCor] || (escuro(fundo)?[C.areia,C.pistache]:[C.floresta,C.oliva]);
+    defs.push(`<clipPath id="${uid}abl"><rect x="${f2(x-10)}" y="${f2(y+lh*(1-p)-4)}" width="${f2(lw+20)}" height="${f2(lh*p+8)}"/></clipPath>`);
+    out.push(`<g clip-path="url(#${uid}abl)"${p<1?` opacity="${f2(p)}"`:''}><svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg></g>`);
+  }
+  return {defs:defs.join(''), body:`<g shape-rendering="crispEdges">${out.join('')}</g>`};
+}
+
 /* ───────── Render ───────── */
 let UID = 0;
 function render(P, opts={}){
   if(opts.t!=null) P = {...P, _t:opts.t}; else if(P.tempo) P = {...P, _t:P.tempo};
   const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`; FUID = uid;
   FOTO = opts.foto || null; FOTO_FUNDO = opts.fotoFundo || null; FOTO_FRAME = opts.fotoFrame || null;
-  const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa';
+  const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa'||P.modo==='abertura';
   const snapX = grade ? G.W/P.celulas : (['baixo','topo','espelho'].includes(P.orient) ? G.W/P.colunas : 0);
   const snapY = grade ? G.W/P.celulas : 0;
   const lay = layout(P,G,snapX,snapY);
   if(opts.camada){ const cam=typeof opts.camada==='function'?opts.camada(G,P):opts.camada; lay.reserva.push(...(cam.reserva||[])); lay.camada=cam.svg||''; } // peças do kit: layout externo + áreas que o fundo respeita
   const fundo = P.modo==='mosaico' ? FUNDOS[P.fundoM] : FUNDOS[P.fundo];
-  const gen = ({brotos, mosaico, hibrido, bio, copa}[P.modo] || brotos)(P,G,r,uid,lay);
+  const gen = ({brotos, mosaico, hibrido, bio, copa, abertura}[P.modo] || brotos)(P,G,r,uid,lay);
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
