@@ -67,9 +67,23 @@ const DEFAULT = {
   vento:.5, ramos:.5,
   arvores:0, abertura:.7, galhos:.6, aneis:.7, folhagem:.82,   // copa (árvores 0 = uma árvore grande)
   animCopa:'vento', celForma:'misto', celComp:4, celVao:.12, arvTam:1, celTam:1, arvPos:'auto', arvX:.55, arvY:.4,                // tamanho e posição da árvore (auto = onde mais cabe)
+  // fotos: fundo (por baixo do pattern) e frame (por cima, na grade; o pattern desvia)
+  fundoFoto:false, veu:.35, fundoZoom:1, fundoFx:.5, fundoFy:.5, fundoTrat:'cor',
+  frame:false, frameProp:'retrato', tamFrame:.42, framePos:'mr', frameBorda:'nenhuma', frameZoom:1, frameFx:.5, frameFy:.5, frameTrat:'cor',
   pngEscala:2, dpi:150, tempo:0,
 };
-let FOTO = null; // dataURL da foto do mosaico (definida a cada render)
+let FOTO = null, FOTO_FUNDO = null, FOTO_FRAME = null, FUID = ''; // fotos da peça ({href,w,h}; mosaico = URL), definidas a cada render
+/* foto em "cover" com zoom e ponto de foco (fx, fy de 0 a 1); o <svg> aninhado recorta sem clipPath */
+const TRATAMENTOS = {cor:null, pb:['#000000','#FFFFFF'], verde:['#1E3320','#C9CE9C'], lavanda:['#1E3320','#CDB4E8']};
+function fotoCover(F,x,y,w,h,zoom=1,fx=.5,fy=.5,trat='cor'){
+  const iw=F.w||w, ih=F.h||h, k=Math.max(w/iw,h/ih)*Math.max(1,zoom), dw=iw*k, dh=ih*k;
+  const ox=(w-dw)*fx, oy=(h-dh)*fy, fl=TRATAMENTOS[trat]?` filter="url(#${FUID}${trat})"`:'';
+  return `<svg x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}"><image href="${F.href}" x="${f2(ox)}" y="${f2(oy)}" width="${f2(dw)}" height="${f2(dh)}" preserveAspectRatio="none"${fl}/></svg>`;
+}
+function filtrosFoto(){ // duotone: luminância mapeada de uma cor escura a uma clara
+  return Object.entries(TRATAMENTOS).filter(([,v])=>v).map(([n,[a,b]])=>{const A=hex2rgb(a),B=hex2rgb(b),t=i=>`${(A[i]/255).toFixed(3)} ${(B[i]/255).toFixed(3)}`;
+    return `<filter id="${FUID}${n}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${t(0)}"/><feFuncG type="table" tableValues="${t(1)}"/><feFuncB type="table" tableValues="${t(2)}"/></feComponentTransfer></filter>`}).join('');
+}
 
 /* ───────── Utilidades ───────── */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -109,6 +123,23 @@ function layout(P,G,snapX,snapY){
     rects.forEach(R=>out.reserva.push({x:R.x+dx,y:R.y+dy,w:R.w,h:R.h,opaco:!!R.opaco}));
     return {dx,dy};
   };
+  // frame com foto: bloco na grade, por cima do pattern (reservado e opaco: o fundo desvia)
+  if(P.frame){
+    const prop = {quadrado:1, retrato:5/4, paisagem:2/3, vertical:16/9}[P.frameProp] || 1;
+    let fw = Math.min(box.w-2*m, s*P.tamFrame/Math.sqrt(prop)), fh = fw*prop;
+    if(fh > box.h-2*m){ fh = box.h-2*m; fw = fh/prop; }
+    if(snapX){ fw = Math.max(snapX, Math.round(fw/snapX)*snapX); fh = Math.max(snapY||snapX, Math.round(fh/(snapY||snapX))*(snapY||snapX)); }
+    let x = P.framePos.includes('l') ? box.x+m : P.framePos.includes('r') ? box.x+box.w-m-fw : box.x+(box.w-fw)/2;
+    let y = P.framePos.includes('t') ? box.y+m : P.framePos.includes('b') ? box.y+box.h-m-fh : box.y+(box.h-fh)/2;
+    if(snapX){ x = Math.round(x/snapX)*snapX; y = Math.round(y/(snapY||snapX))*(snapY||snapX); }
+    const bd = C[P.frameBorda] ? s*.012 : 0, it = [];
+    if(bd) it.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(fw)}" height="${f2(fh)}" fill="${C[P.frameBorda]}"/>`);
+    const ix=x+bd, iy=y+bd, iw=fw-2*bd, ih=fh-2*bd;
+    it.push(FOTO_FRAME
+      ? fotoCover(FOTO_FRAME,ix,iy,iw,ih,P.frameZoom,P.frameFx,P.frameFy,P.frameTrat)
+      : `<rect x="${f2(ix)}" y="${f2(iy)}" width="${f2(iw)}" height="${f2(ih)}" fill="${C.mata}"/><text x="${f2(ix+iw/2)}" y="${f2(iy+ih/2+s*.012)}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${f2(s*.035)}" fill="${C.oliva}">FOTO</text>`);
+    grupo('frame', it, [{x, y, w:fw, h:fh, opaco:true}]);
+  }
   // logo
   if(P.logo!=='nenhum'){
     const L = LOGOS[P.logo], lh = s*P.tamLogo*(P.logo==='logo-horizontal'?.55:1), lw = lh*L.w/L.h;
@@ -740,8 +771,8 @@ function mosaico(P,G,r,uid,lay){
 let UID = 0;
 function render(P, opts={}){
   if(opts.t!=null) P = {...P, _t:opts.t}; else if(P.tempo) P = {...P, _t:P.tempo};
-  const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`;
-  FOTO = opts.foto || null;
+  const G = geom(P), r = rng(P.seed), uid = `m${UID++}_`; FUID = uid;
+  FOTO = opts.foto || null; FOTO_FUNDO = opts.fotoFundo || null; FOTO_FRAME = opts.fotoFrame || null;
   const grade = P.modo==='mosaico'||P.modo==='hibrido'||P.modo==='copa';
   const snapX = grade ? G.W/P.celulas : (['baixo','topo','espelho'].includes(P.orient) ? G.W/P.colunas : 0);
   const snapY = grade ? G.W/P.celulas : 0;
@@ -752,8 +783,10 @@ function render(P, opts={}){
   const size = opts.export ? `width="${G.W}${G.u}" height="${G.H}${G.u}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${G.W} ${G.H}" ${size} preserveAspectRatio="xMidYMid meet">`
     + (opts.fontCSS ? `<style>${opts.fontCSS}</style>` : '')
-    + `<defs>${gen.defs}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
-    + `<g clip-path="url(#${uid}quadro)"><g id="fundo-gerado">${gen.body}</g><g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
+    + `<defs>${gen.defs}${(P.fundoFoto&&FOTO_FUNDO)||(P.frame&&FOTO_FRAME)?filtrosFoto():''}<clipPath id="${uid}quadro"><rect width="${G.W}" height="${G.H}"/></clipPath></defs><rect width="${G.W}" height="${G.H}" fill="${fundo}"/>`
+    + `<g clip-path="url(#${uid}quadro)">`
+    + (P.fundoFoto && FOTO_FUNDO ? `<g id="foto-fundo">${fotoCover(FOTO_FUNDO,0,0,G.W,G.H,P.fundoZoom,P.fundoFx,P.fundoFy,P.fundoTrat)}${P.veu>0?`<rect width="${G.W}" height="${G.H}" fill="${fundo}" opacity="${f2(P.veu)}"/>`:''}</g>` : '')
+    + `<g id="fundo-gerado">${gen.body}</g><g id="layout">${layoutSVG(lay,opts.ocultar)}${lay.camada||''}</g></g>`
     + (opts.guias && G.b ? `<rect x="${G.b}" y="${G.b}" width="${G.box.w}" height="${G.box.h}" fill="none" stroke="#CDB4E8" stroke-width="${G.s*.002}" stroke-dasharray="${G.s*.01}"/>` : '')
     + `</svg>`;
 }
