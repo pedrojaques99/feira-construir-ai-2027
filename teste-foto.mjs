@@ -19,8 +19,8 @@ let ok = 0, total = 0
 const confere = (nome, cond) => { total++; if (cond) ok++; console.log(`${cond ? '✓' : '✗'} ${nome}`) }
 const svg = () => pg.$eval('#stage', s => s.innerHTML)
 
-await pg.click('.vt button[title="Foto de fundo"]')
-confere('aba Foto de fundo (barra vertical) abre com zona de soltar', await pg.isVisible('.fz:has-text("Solte a foto aqui")'))
+await pg.click('.vt button[title="Fotos"]')
+confere('aba Fotos abre com zona de soltar e as 12 fotos da feira', await pg.isVisible('.fz:has-text("Solte a foto aqui")') && (await pg.$$('.grp:not([hidden]) .feira button')).length === 12)
 
 // 1. foto de fundo pelo seletor
 const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.grp:not([hidden]) .fz')])
@@ -43,8 +43,8 @@ await pg.mouse.click(r.x + 4, r.y + r.height / 2)
 confere('clique na miniatura move o foco para a esquerda', await pg.evaluate(() => P.fundoFx < .2))
 
 // 4. frame: ligar, soltar foto (DataTransfer) e conferir reserva
-await pg.click('.vt button[title="Frame com foto"]'); await pg.click('.grp:not([hidden]) .seg button:has-text("On")')
-confere('frame liga com placeholder FOTO', !!(await pg.waitForSelector('#stage [data-el="frame"]', { timeout: 3000 }).catch(() => null)))
+await pg.click('.grp:not([hidden]) .onde button[title="Frame"]'); await pg.click('.grp:not([hidden]) .seg button:has-text("On")')
+confere('frame liga já com a foto da feira', !!(await pg.waitForSelector('#stage [data-el="frame"] image', { timeout: 5000 }).catch(() => null)) && await pg.evaluate(() => FOTOS.frame?.feira === 5))
 const bytes = [...readFileSync(FOTO_B)]
 await pg.evaluate(async bs => {
   const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(bs)], 'f.png', { type: 'image/png' }))
@@ -52,6 +52,13 @@ await pg.evaluate(async bs => {
 }, bytes)
 await pg.waitForFunction(() => document.querySelector('#stage [data-el="frame"] image'))
 confere('soltar arquivo põe a foto no frame', true)
+
+// 4b. colunas: ligar já traz fotos da feira; clicar numa miniatura soma
+await pg.click('.grp:not([hidden]) .onde button[title="Colunas"]'); await pg.click('.grp:not([hidden]) .seg button:has-text("On")')
+await pg.waitForFunction(() => GALERIA.length >= 4, null, { timeout: 8000 }).catch(() => {})
+confere('colunas ligam com 4 fotos da feira', await pg.evaluate(() => GALERIA.length === 4 && GALERIA.every(f => f.feira != null)))
+await pg.click('.grp:not([hidden]) .feira button:nth-child(2)'); await pg.waitForFunction(() => GALERIA.length === 5, null, { timeout: 5000 }).catch(() => {})
+confere('clique na foto da feira soma às colunas', await pg.evaluate(() => GALERIA.length === 5))
 
 // 5. arrastar o frame
 const fb = await (await pg.$('#stage [data-el="frame"]')).boundingBox()

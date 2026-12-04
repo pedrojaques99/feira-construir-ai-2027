@@ -207,7 +207,14 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 @media (pointer:coarse){.cam{height:48px}.cam .ib{width:38px;height:38px}.addc button{height:42px}.qa .qo{height:38px;min-width:38px}}
 .addt{display:flex;align-items:center;gap:6px;margin:10px 2px 4px;font-size:11px;font-weight:600;color:var(--muted)} .addt .i{width:13px;height:13px}
 .addc{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.addc button{height:34px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:var(--r-control);background:var(--row);color:var(--muted);font-weight:600;font-size:12px;
+.qa > .row,.qa > .tx{flex:1 0 100%} .qa > .tx{margin-bottom:2px}
+.feira{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-bottom:6px}
+.feira button{position:relative;aspect-ratio:1;padding:0;border-radius:4px;overflow:hidden;background:var(--row);opacity:.78;transition:opacity var(--dur-fast) var(--ease)}
+.feira button:hover,.feira button[aria-pressed=true]{opacity:1}
+.feira button img{display:block;width:100%;height:100%;object-fit:cover}
+.feira button[aria-pressed=true]::after{content:'';position:absolute;inset:0;border:2px solid var(--pistache);border-radius:4px}
+.onde .pt{display:inline-block;width:5px;height:5px;margin-left:5px;border-radius:50%;background:var(--pistache);vertical-align:middle}
+.addc button{height:34px;display:flex;align-items:center;gap:7px;padding:0 9px;text-align:left;line-height:1.1;border-radius:var(--r-control);background:var(--row);color:var(--muted);font-weight:600;font-size:12px;
   transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
 .addc button:hover{color:var(--fg);background:var(--row-h)}
 @media (pointer:coarse){.cam{height:44px}.cam .ib{width:40px;height:40px}.addc button{height:42px}}
@@ -431,7 +438,7 @@ body.sem-fmt #abre-fmt, body.sem-params #abre-params{display:flex}
 <textarea id="ed" spellcheck="false" rows="1"></textarea>
 <input id="foto" type="file" accept="image/*" hidden>
 <script src="logos.js?v=20261202c"></script>
-<script src="engine.js?v=20261203u"></script>
+<script src="engine.js?v=20261204a"></script>
 <script>
 const {ordemCamadas, desviaDe, render, geom, DEFAULT, FORMATOS, FUNDOS, LOGO_CORES, C, escuro, PARES} = Maquina;
 const P = Object.assign({}, DEFAULT, lerHash());
@@ -459,14 +466,34 @@ async function lerFoto(file){ // reduz a 3200 px no lado maior: leve para animar
   const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
   return {url:URL.createObjectURL(blob), data, w:c.width, h:c.height};
 }
-async function poeFoto(alvo,file){
+async function poeFoto(alvo,file,marca={}){
   if(!file||!/^image\//.test(file.type)){ toast('Solte uma imagem (JPG, PNG, WebP)'); return }
-  let ft; try{ ft=await lerFoto(file) }catch{ toast('Não consegui abrir essa imagem'); return }
+  let ft; try{ ft=Object.assign(await lerFoto(file),marca) }catch{ toast('Não consegui abrir essa imagem'); return }
   if(FOTOS[alvo]) URL.revokeObjectURL(FOTOS[alvo].url); FOTOS[alvo]=ft; memo();
   if(alvo==='mosaico' && P.fotoArea==='nenhuma') P.fotoArea='direita';
   if(alvo==='fundo') Object.assign(P,{fundoFoto:true,fundoZoom:1,fundoFx:.5,fundoFy:.5});
   if(alvo==='frame') Object.assign(P,{frame:true,frameZoom:1,frameFx:.5,frameFy:.5});
   build(); draw(); toast(alvo==='frame'?'Foto no frame':alvo==='fundo'?'Foto de fundo aplicada':'Foto aplicada');
+}
+/* fotos da feira 2026 (assets/fotos): o padrão do fundo, do frame e das colunas; clicar troca, a sua foto continua valendo */
+const FEIRA=Array.from({length:12},(_,i)=>`assets/fotos/feira-${String(i+1).padStart(2,'0')}`);
+const PADRAO_FOTO={fundo:3,frame:5,galeria:[0,6,7,10]}; // índices em FEIRA
+const blobFeira=async i=>{const r=await fetch(FEIRA[i]+'.jpg');if(!r.ok)throw new Error(r.status);return r.blob()};
+const leFeira=async i=>Object.assign(await lerFoto(await blobFeira(i)),{feira:i});
+async function usaFeira(alvo,i){
+  try{
+    if(alvo!=='galeria') return await poeFoto(alvo,await blobFeira(i),{feira:i});
+    const j=GALERIA.findIndex(f=>f.feira===i); memo();
+    if(j>=0){ URL.revokeObjectURL(GALERIA[j].url); GALERIA.splice(j,1) } else { GALERIA.push(await leFeira(i)); P.galeria=true }
+    build(); draw();
+  }catch{ toast('Não consegui carregar a foto da feira') }
+}
+async function fotoPadrao(alvo){ // ligou sem foto: entra a da feira, nada de placeholder vazio
+  try{
+    if(alvo==='galeria'){ if(GALERIA.length) return; GALERIA.push(...await Promise.all(PADRAO_FOTO.galeria.map(leFeira))); build(); draw(); return }
+    if(!FOTOS[alvo]) await poeFoto(alvo,await blobFeira(PADRAO_FOTO[alvo]),{feira:PADRAO_FOTO[alvo]});
+    else { if(alvo==='fundo') P.fundoFoto=true; build(); draw() }
+  }catch{ toast('Não consegui carregar a foto da feira') }
 }
 /* ───────── camadas: da frente para trás, como no Keynote ─────────
    Linha = miniatura + nome + ações que aparecem no hover (desvio, olho, lixeira).
@@ -487,7 +514,7 @@ function camadas(){
   const texto=(id,nome,peso)=>({id,nome,mexe:true,desvio:true,th:`<span class="tt" style="background:${P.estilo==='blocos'&&id!=='sub'&&id[0]!=='x'?bloco:fundo};color:${escuro(P.estilo==='blocos'&&id==='titulo'?bloco:fundo)?C.areia:C.mata};font-weight:${peso}">Aa</span>`});
   const vivos={};
   (P.extras||[]).forEach((e,i)=>vivos['x'+i]={...texto('x'+i,String(e.t||'').split('\n')[0].slice(0,28)||'Texto livre',500),qa:'texto',tira:()=>tiraExtra(i)});
-  if(P.mostrarTexto){ if(P.sub) vivos.sub={...texto('sub','Linha de apoio',400),qa:'texto',tira:()=>{P.sub=''}};
+  if(P.mostrarTexto){ if(P.sub) vivos.sub={...texto('sub','Data e local',400),qa:'sub',tira:()=>{P.sub=''}};
     vivos.titulo={...texto('titulo',String(P.titulo||'Título').split('\n')[0].slice(0,28),700),qa:'titulo',tira:()=>{P.mostrarTexto=false}} }
   if(P.logo!=='nenhum' && P.modo!=='abertura') vivos.logo={id:'logo',nome:'Logo',mexe:true,desvio:true,qa:'logo',th:`<span class="tl" style="background:${corFundo()}">${miniLogo(P.logo)}</span>`,tira:()=>{P.logo='nenhum'}};
   if(P.frame) vivos.frame={id:'frame',nome:'Frame com foto',mexe:true,desvio:true,qa:'frame',th:FOTOS.frame?`<img src="${FOTOS.frame.url}" alt="">`:`<span class="tv">${ic('image-plus')}</span>`,tira:()=>{P.frame=false}};
@@ -512,10 +539,23 @@ function trocaRapida(c){
   const tons=chave=>[['cor','linear-gradient(90deg,#C4643A,#E3C24C,#5F803B,#4C7DB0)','Cor'],['pb','linear-gradient(90deg,#000,#fff)','P&B'],['verde','linear-gradient(90deg,#1E3320,#C9CE9C)','Verde'],['lavanda','linear-gradient(90deg,#1E3320,#CDB4E8)','Lavanda']]
     .forEach(([k,g,n])=>op(sw(g),`Tom: ${n}`,()=>{P[chave]=k},P[chave]===k));
   if(c.qa==='cor'){ const k=P.modo==='mosaico'?'fundoM':'fundo'; Object.keys(FUNDOS).forEach(n=>op(sw(FUNDOS[n]),NOME_COR[n]||n,()=>{P[k]=n},P[k]===n)) }
-  if(c.qa==='titulo'){ op(`<span class="qt">Livre</span>`,'Título livre',()=>{P.estilo='livre'},P.estilo==='livre');
-    ['floresta','mata','oliva','pistache','lavanda','areia'].forEach(n=>op(sw(C[n]),`Bloco ${NOME_COR[n]}`,()=>{P.estilo='blocos';P.bloco=n},P.estilo==='blocos'&&P.bloco===n));
-    pill('Editar','type',()=>editar('titulo')) }
-  if(c.qa==='texto') pill('Editar texto','type',()=>editar(c.id));
+  const BLOCOS=['floresta','mata','oliva','pistache','lavanda','areia'];
+  if(c.qa==='titulo'){ box.append(campoTexto(c.id,()=>P.titulo,v=>{P.titulo=v},2,'Título — Enter quebra a linha'));
+    op(`<span class="qt">Livre</span>`,'Título livre',()=>{P.estilo='livre'},P.estilo==='livre');
+    BLOCOS.forEach(n=>op(sw(C[n]),`Bloco ${NOME_COR[n]}`,()=>{P.estilo='blocos';P.bloco=n},P.estilo==='blocos'&&P.bloco===n));
+    box.append(slider('pesoTitulo','peso',300,800,10), slider('tamTitulo','tamanho máx.',.03,.3,.005,{unit:'%',mult:100,dec:1})) }
+  if(c.qa==='sub'){ box.append(campoTexto(c.id,()=>P.sub,v=>{P.sub=v},1,'Data · local (separe com ·; antes da | sai em negrito)'));
+    const selos=(P.subEstilo||'selos')==='selos';
+    op(`<span class="qt">Selos</span>`,'Data e local em selos',()=>{P.subEstilo='selos'},selos);
+    op(`<span class="qt">Linha</span>`,'Data e local em linha',()=>{P.subEstilo='linha'},!selos);
+    if(selos) box.append(slider('tamSelo','tamanho dos selos',.5,2,.01,{unit:'×',dec:2})) }
+  if(c.qa==='texto'){ // texto livre: estilo só desta camada (não mexe no título nem nos outros)
+    const i=extraIdx(c.id), E=()=>P.extras[i]||{}, muda=o=>{P.extras=P.extras.map((e,j)=>j===i?{...e,...o}:e)}, est=E().estilo||P.estilo;
+    box.append(campoTexto(c.id,()=>E().t||'',v=>muda({t:v}),2,'Texto — Enter quebra a linha'));
+    op(`<span class="qt">Livre</span>`,'Texto livre, sem bloco',()=>muda({estilo:'livre'}),est==='livre');
+    BLOCOS.forEach(n=>op(sw(C[n]),`Bloco ${NOME_COR[n]}`,()=>muda({estilo:'blocos',bloco:n}),est==='blocos'&&(E().bloco||P.bloco)===n));
+    box.append(slider({get:()=>E().peso||P.pesoTitulo||600,set:v=>muda({peso:v}),def:600},'peso',300,800,10),
+      slider({get:()=>E().fs||.05,set:v=>muda({fs:v}),def:.05},'tamanho',.015,.3,.005,{unit:'%',mult:100,dec:1})) }
   if(c.qa==='logo'){ [['logo-horizontal','Principal'],['logo-vertical','Compacta'],['icone','Ícone']].forEach(([k,n])=>op(`<span class="ql" style="background:${corFundo()}">${miniLogo(k)}</span>`,n,()=>{P.logo=k},P.logo===k));
     box.append(h('i',{class:'qsep'}));
     Object.entries(LOGO_CORES).forEach(([n,pp])=>{const cc=pp||(escuro(corFundo())?[C.areia,C.pistache]:[C.floresta,C.oliva]);
@@ -525,6 +565,13 @@ function trocaRapida(c){
   if(c.qa==='galeria'){ pill('Fotos','plus',()=>pedeFoto('galeria')); pill('Reposicionar','shuffle',()=>mexe(()=>{P.galSeed=(P.galSeed||0)+1})); tons('galTrat') }
   if(c.qa==='pattern') Object.entries(NOME_MODO).forEach(([m,n])=>{const b=op(`<span class="qt">${n}</span>`,`Gerador ${n}`,()=>{P.modo=m},P.modo===m)});
   return box;
+}
+/* campo de texto dentro da camada: escreve direto na peça e renomeia a linha sem reconstruir o painel */
+function campoTexto(id,get,put,rows,ph){
+  const t=h(rows>1?'textarea':'input',{class:'tx',placeholder:ph,rows,spellcheck:'false','aria-label':ph}); t.value=get();
+  t.addEventListener('focus',memo); t.addEventListener('keydown',e=>e.stopPropagation()); t.addEventListener('pointerdown',e=>e.stopPropagation());
+  t.addEventListener('input',()=>{put(t.value); draw(); const n=document.querySelector(`.cam[data-id="${id}"] .nm span`); if(n&&id!=='sub') n.textContent=t.value.split('\n')[0].slice(0,28)});
+  return t;
 }
 function painelCamadas(){
   const box=h('div',{class:'cams'}), oc=P.ocultos||{};
@@ -549,12 +596,20 @@ function painelCamadas(){
     if(aberta) box.append(trocaRapida(c));
   });
   const add=h('div',{class:'addc'}), novo=(icone,txt,fn)=>{const b=h('button',{type:'button'},`${ic(icone)}${txt}`);b.onclick=()=>mexe(fn);add.append(b)};
-  novo('type','Texto',()=>{P.extras=[...(P.extras||[]),{t:'Texto',x:.12,y:.45,fs:.06}];const id='x'+(P.extras.length-1);requestAnimationFrame(()=>requestAnimationFrame(()=>selecionar(id)))});
-  if(!P.frame) novo('frame','Frame com foto',()=>{P.frame=true});
-  if(!P.galeria) novo('images','Fotos nas colunas',()=>{P.galeria=true;if(!GALERIA.length)pedeFoto('galeria')});
-  if(!(P.fundoFoto&&FOTOS.fundo)) novo('image','Foto de fundo',()=>{if(FOTOS.fundo)P.fundoFoto=true;else pedeFoto('fundo')});
-  if(P.logo==='nenhum') novo('badge','Logo',()=>{P.logo='logo-horizontal'});
-  if(!P.mostrarTexto) novo('heading','Título',()=>{P.mostrarTexto=true});
+  const USO=JSON.parse(localStorage.getItem('maquina-uso')||'{}');
+  const textoNovo=o=>{P.extras=[...(P.extras||[]),{x:.12,y:.45,fs:.06,peso:500,estilo:'livre',...o}];const id='x'+(P.extras.length-1);UI.qa=id;requestAnimationFrame(()=>requestAnimationFrame(()=>selecionar(id)))};
+  const FRASES=['Estrutura viva.','Vida em todos os andares','A natureza já sabe construir.']; // só do manifesto (Figma 38:2981)
+  [ // [chave, ícone, nome, aparece?, ação] — na ordem do kit; o que você mais usa sobe
+    ['titulo','heading','Título',!P.mostrarTexto,()=>{P.mostrarTexto=true}],
+    ['sub','calendar','Data e local',!(P.mostrarTexto&&P.sub),()=>{P.mostrarTexto=true;P.sub=P.sub||DEFAULT.sub}],
+    ['logo','badge','Logo',P.logo==='nenhum',()=>{P.logo='logo-horizontal'}],
+    ['frame','frame','Frame com foto',!P.frame,()=>{P.frame=true;fotoPadrao('frame')}],
+    ['fundo','image','Foto de fundo',!(P.fundoFoto&&FOTOS.fundo),()=>{fotoPadrao('fundo')}],
+    ['galeria','images','Fotos nas colunas',!P.galeria,()=>{P.galeria=true;fotoPadrao('galeria')}],
+    ['frase','quote','Frase do manifesto',true,()=>textoNovo({t:FRASES[(P.extras||[]).length%FRASES.length],x:.08,y:.12,fs:.07,peso:700})],
+    ['texto','type','Texto',true,()=>textoNovo({t:'Texto'})],
+  ].filter(x=>x[3]).map((x,o)=>({x,o})).sort((a,b)=>(USO[b.x[0]]||0)-(USO[a.x[0]]||0)||a.o-b.o)
+   .forEach(({x:[k,icone,txt,,fn]})=>novo(icone,txt,()=>{USO[k]=(USO[k]||0)+1;localStorage.setItem('maquina-uso',JSON.stringify(USO));fn()}));
   box.append(h('div',{class:'addt'},`${ic('plus')}Adicionar`),add);
   return box;
 }
@@ -569,7 +624,7 @@ function arrastaCamada(e,r,c,off){
     irmas.forEach((o,j)=>{ if(o===r) return; o.style.transform = j>i0&&j<=alvoI?`translateY(${-alt}px)`:j<i0&&j>=alvoI?`translateY(${alt}px)`:'' }) };
   const fim=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',fim); removeEventListener('pointercancel',fim);
     if(!ativo){ // clique simples
-      if(c.mexe){ if(!off) selecionar(c.id,shift) } else { UI.qa=UI.qa===c.id?null:c.id; build() } return }
+      if(c.mexe){ if(!off) selecionar(c.id,shift); if(!shift&&!off&&UI.qa!==c.id){UI.qa=c.id;build()} } else { UI.qa=UI.qa===c.id?null:c.id; build() } return }
     irmas.forEach(o=>o.style.transform=''); r.classList.remove('arrasta');
     if(alvoI<0||alvoI===i0) return;
     const ids=irmas.map(o=>o.dataset.id); ids.splice(alvoI,0,ids.splice(i0,1)[0]);
@@ -658,7 +713,9 @@ function aleatorio(){memo();sorteia([...CHAVES_MODO[P.modo],'estilo','bloco','te
 function set(k,v){
   if(k==='animCopa'){ P.tempo=0; TEMPO=0; if(!ANIM) alternaAnim() }   // escolher uma animação já toca, do começo
   if(k==='modo'&&v==='abertura'&&P.modo!=='abertura'){ memo(); P.mostrarTexto=false; P.tempo=0; TEMPO=0; if(!ANIM) alternaAnim() }   // a vinheta já toca, sem o título por cima (volta na aba Texto)
-  if(P[k]===v) return; memo(); P[k]=v; if(ESTRUTURAL.has(k)) build(); else { sync(); } draw(); }
+  if(P[k]===v) return; memo(); P[k]=v; if(ESTRUTURAL.has(k)) build(); else { sync(); } draw();
+  if(k==='frame'&&v&&!FOTOS.frame) fotoPadrao('frame');
+  if(k==='galeria'&&v&&!GALERIA.length) fotoPadrao('galeria'); }
 function lerHash(){try{return location.hash.length>1?JSON.parse(decodeURIComponent(atob(location.hash.slice(1)))):{}}catch{return{}}}
 function escreverHash(){const d={};for(const k in P)if(JSON.stringify(P[k])!==JSON.stringify(DEFAULT[k]))d[k]=P[k];history.replaceState(null,'','#'+btoa(encodeURIComponent(JSON.stringify(d))))}
 
@@ -680,21 +737,22 @@ function draw(){
 /* ───────── controles (cada um no formato do dado) ───────── */
 const SYNC = []; // funções que repintam valores sem reconstruir
 
-function slider(k,label,min,max,step,{unit='',mult=1,dec}={}){
+function slider(k,label,min,max,step,{unit='',mult=1,dec}={}){ // k = chave de P, ou {get,set,def} para valor de uma camada
+  const A=typeof k==='string'?{get:()=>P[k],set:v=>{P[k]=v},def:DEFAULT[k]}:k;
   const el=h('div',{class:'row sl',tabindex:0,role:'slider','aria-label':label});
   el.innerHTML=`<div class="fill"></div><span class="tick"></span><span class="lbl">${label}</span><span class="val"></span>`;
   const fill=$('.fill',el), val=$('.val',el), d=dec ?? (step*mult<1?String(step*mult).split('.')[1].length:0);
   const pct=v=>Math.max(0,Math.min(1,(v-min)/(max-min)));
   const clamp=v=>+Math.min(max,Math.max(min,Math.round(v/step)*step)).toFixed(6);
-  const paint=()=>{fill.style.width=`${pct(P[k])*100}%`;val.innerHTML=`${(P[k]*mult).toFixed(d)}<i>${unit}</i>`;el.setAttribute('aria-valuenow',P[k])};
-  $('.tick',el).style.left=`${pct(DEFAULT[k])*100}%`;
+  const paint=()=>{fill.style.width=`${pct(A.get())*100}%`;val.innerHTML=`${(A.get()*mult).toFixed(d)}<i>${unit}</i>`;el.setAttribute('aria-valuenow',A.get())};
+  $('.tick',el).style.left=`${pct(A.def)*100}%`;
   let sx,sv,moved,id=null;
-  el.addEventListener('pointerdown',e=>{if(e.target.tagName==='INPUT')return;sx=e.clientX;sv=P[k];moved=false;id=e.pointerId;memo()});
+  el.addEventListener('pointerdown',e=>{if(e.target.tagName==='INPUT')return;sx=e.clientX;sv=A.get();moved=false;id=e.pointerId;memo()});
   el.addEventListener('pointermove',e=>{
     if(id===null)return; const dx=e.clientX-sx;
     if(!moved&&Math.abs(dx)<3)return;
     if(!moved){moved=true;el.setPointerCapture(id);el.classList.add('drag')}
-    P[k]=clamp(sv+dx/el.clientWidth*(max-min)*(e.shiftKey?.2:1)); paint(); sync(); draw();
+    A.set(clamp(sv+dx/el.clientWidth*(max-min)*(e.shiftKey?.2:1))); paint(); sync(); draw();
   });
   let toque=0;
   const fim=e=>{if(id===null)return;el.classList.remove('drag');const m=moved;id=null;if(m)return;
@@ -704,14 +762,14 @@ function slider(k,label,min,max,step,{unit='',mult=1,dec}={}){
   el.addEventListener('pointerup',fim); el.addEventListener('pointercancel',()=>{id=null;el.classList.remove('drag')});
   el.addEventListener('keydown',e=>{
     const s=step*(e.shiftKey?10:1); if(e.key.startsWith('Arrow'))memo();
-    if(['ArrowRight','ArrowUp'].includes(e.key)){P[k]=clamp(P[k]+s);paint();sync();draw();e.preventDefault()}
-    if(['ArrowLeft','ArrowDown'].includes(e.key)){P[k]=clamp(P[k]-s);paint();sync();draw();e.preventDefault()}
+    if(['ArrowRight','ArrowUp'].includes(e.key)){A.set(clamp(A.get()+s));paint();sync();draw();e.preventDefault()}
+    if(['ArrowLeft','ArrowDown'].includes(e.key)){A.set(clamp(A.get()-s));paint();sync();draw();e.preventDefault()}
     if(e.key==='Enter'){editar();e.preventDefault()}
   });
   function editar(){
-    const inp=h('input',{class:'num',value:(P[k]*mult).toFixed(d),inputmode:'decimal'}); val.replaceWith(inp); inp.focus(); inp.select();
+    const inp=h('input',{class:'num',value:(A.get()*mult).toFixed(d),inputmode:'decimal'}); val.replaceWith(inp); inp.focus(); inp.select();
     let feito=false;
-    const ok=aplica=>{if(feito)return;feito=true;if(aplica){const n=parseFloat(inp.value.replace(',','.'));if(!isNaN(n))P[k]=clamp(n/mult)}
+    const ok=aplica=>{if(feito)return;feito=true;if(aplica){const n=parseFloat(inp.value.replace(',','.'));if(!isNaN(n))A.set(clamp(n/mult))}
       inp.replaceWith(val);paint();sync();draw();el.focus()};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok(true);if(e.key==='Escape')ok(false)});
     inp.addEventListener('blur',()=>ok(true));
@@ -984,19 +1042,32 @@ function buildParams(){
       b.onclick=()=>pedeFoto(alvo); return b};
     const tira=(txt,fn)=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--muted)'},`${ic('x')}${txt}`); b.onclick=fn; return b};
     const temFundo=P.fundoFoto&&FOTOS.fundo, TRATS=[['cor',GS('linear-gradient(90deg,#C4643A,#E3C24C,#5F803B,#4C7DB0)'),'Cor'],['pb',GS('linear-gradient(90deg,#000,#fff)'),'P&B'],['verde',GS('linear-gradient(90deg,#1E3320,#C9CE9C)'),'Verde'],['lavanda',GS('linear-gradient(90deg,#1E3320,#CDB4E8)'),'Lavanda']];
-    pb.append(
-      grupo('Foto de fundo',['fundoFoto','veu','fundoZoom','fundoFx','fundoFy','fundoTrat'],
+    const alvo=UI.fotoAlvo||'fundo', ligado={fundo:!!temFundo,frame:!!P.frame,galeria:!!P.galeria};
+    // onde a foto entra: Fundo / Frame / Colunas (o ponto verde marca o que está ligado)
+    const onde=h('div',{class:'seg full onde',role:'tablist','aria-label':'Onde a foto entra'}), ind=h('span',{class:'ind'}); onde.append(ind);
+    [['fundo','Fundo'],['frame','Frame'],['galeria','Colunas']].forEach(([v,n])=>{
+      const b=h('button',{type:'button',role:'tab','aria-checked':alvo===v,'aria-selected':alvo===v,title:n},`${n}${ligado[v]?'<i class="pt"></i>':''}`);
+      b.onclick=()=>{UI.fotoAlvo=v;build()}; onde.append(b);
+      if(alvo===v) requestAnimationFrame(()=>{ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`})});
+    // fotos da feira: clique usa no alvo escolhido (nas colunas, clique liga e desliga)
+    const usada=i=>alvo==='galeria'?GALERIA.some(f=>f.feira===i):ligado[alvo]&&FOTOS[alvo]?.feira===i;
+    const feira=h('div',{class:'feira',role:'group','aria-label':'Fotos da feira'});
+    FEIRA.forEach((u,i)=>{const b=h('button',{type:'button','aria-pressed':usada(i),'aria-label':`Foto da feira ${i+1}`,title:alvo==='galeria'?'Pôr ou tirar das colunas':'Usar esta foto'},`<img src="${u}-mini.jpg" alt="" loading="lazy">`);
+      b.onclick=()=>usaFeira(alvo,i); feira.append(b)});
+    const KF=['fundoFoto','veu','fundoZoom','fundoFx','fundoFy','fundoTrat'], KR=['frame','frameEstilo','frameDissolve','frameSangra','frameProp','tamFrame','framePos','frameBorda','frameZoom','frameFx','frameFy','frameTrat'],
+      KG=['galeria','galDens','galLarg','galAlt','galFade','galTrat','galSeed'];
+    const ctl = alvo==='fundo' ? [
         zonaFoto('fundo','fundoFx','fundoFy'),
-        FOTOS.fundo ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('fundo','Trocar','repeat'),
+        FOTOS.fundo ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('fundo','Sua foto','upload'),
           temFundo ? tira('Tirar',()=>{memo();P.fundoFoto=false;build();draw()}) : (()=>{const b=botao('fundo','Usar de novo','eye');b.onclick=()=>{memo();P.fundoFoto=true;build();draw()};return b})());return r})() : null,
         temFundo ? slider('fundoZoom','zoom',1,3,.01,{unit:'×',dec:2}) : null,
         temFundo ? linha('tom',seg('fundoTrat',TRATS)) : null,
         temFundo ? slider('veu','véu na cor do fundo',0,.9,.01,{unit:'%',mult:100}) : null,
-        h('div',{class:'svvazio'},'A foto fica atrás do pattern. O véu tinge a foto na cor do fundo para o pattern e o texto lerem bem. Solte uma foto direto na peça para usá-la de fundo.')),
-      grupo('Frame com foto',['frame','frameEstilo','frameDissolve','frameSangra','frameProp','tamFrame','framePos','frameBorda','frameZoom','frameFx','frameFy','frameTrat'],
+        h('div',{class:'svvazio'},'A foto fica atrás do pattern. O véu tinge a foto na cor do fundo para o pattern e o texto lerem bem. Solte uma foto direto na peça para usá-la de fundo.')]
+      : alvo==='frame' ? [
         linha('frame',seg('frame',[[false,'Off'],[true,'On']])),
         P.frame ? zonaFoto('frame','frameFx','frameFy') : null,
-        P.frame && FOTOS.frame ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('frame','Trocar','repeat'),tira('Tirar foto',()=>{memo();URL.revokeObjectURL(FOTOS.frame.url);FOTOS.frame=null;build();draw()}));return r})() : null,
+        P.frame && FOTOS.frame ? (()=>{const r=h('div',{class:'fzb'});r.append(botao('frame','Sua foto','upload'),tira('Tirar foto',()=>{memo();URL.revokeObjectURL(FOTOS.frame.url);FOTOS.frame=null;build();draw()}));return r})() : null,
         P.frame && FOTOS.frame ? slider('frameZoom','zoom',1,3,.01,{unit:'×',dec:2}) : null,
         P.frame && FOTOS.frame ? linha('tom',seg('frameTrat',TRATS)) : null,
         P.frame ? linha('proporção',seg('frameProp',[['quadrado',GLIFO.r11,'1:1'],['retrato',GLIFO.r45,'4:5'],['paisagem',GLIFO.r32,'3:2'],['vertical',GLIFO.r916,'9:16']])) : null,
@@ -1006,23 +1077,20 @@ function buildParams(){
         P.frame && P.frameEstilo==='pixels' ? slider('frameDissolve','dissolver',1,8,1,{unit:' cél.'}) : null,
         P.frame ? linha('sangrar',seg('frameSangra',[[false,'Off'],[true,'On']])) : null,
         P.frame && P.frameEstilo!=='pixels' ? linha('borda',seg('frameBorda',[['nenhuma',GLIFO.sem,'Sem borda'],['areia',GS(C.areia),'Areia'],['floresta',GS(C.floresta),'Floresta'],['pistache',GS(C.pistache),'Pistache'],['lavanda',GS(C.lavanda),'Lavanda']])) : null,
-        P.frame ? h('div',{class:'svvazio'},MOB?'Arraste o frame na peça. O pattern desvia dele.':'Arraste o frame na peça; os cantos mudam o tamanho. Solte uma foto em cima dele para trocar. O pattern desvia dele.') : null),
-    );
+        P.frame ? h('div',{class:'svvazio'},MOB?'Arraste o frame na peça. O pattern desvia dele.':'Arraste o frame na peça; os cantos mudam o tamanho. Solte uma foto em cima dele para trocar. O pattern desvia dele.') : null]
+      : [
+        linha('ligar',seg('galeria',[[false,'Off'],[true,'On']])),
+        P.galeria ? zonaGaleria() : null,
+        P.galeria && GALERIA.length ? slider('galDens','quantidade',.05,1,.01,{unit:'%',mult:100}) : null,
+        P.galeria && GALERIA.length ? slider('galLarg','largura (0 = auto)',0,12,1,{unit:' cél.'}) : null,
+        P.galeria && GALERIA.length ? slider('galAlt','altura dos trechos',.4,3,.01,{unit:'×',dec:2}) : null,
+        P.galeria && GALERIA.length ? slider('galFade','desbotar',0,1,.01,{unit:'%',mult:100}) : null,
+        P.galeria && GALERIA.length ? linha('tom',seg('galTrat',TRATS)) : null,
+        P.galeria && GALERIA.length ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('shuffle')}Reposicionar`);
+          b.onclick=()=>{memo();P.galSeed=(P.galSeed||0)+1;sync();draw()}; return b})() : null,
+        P.galeria ? h('div',{class:'svvazio'},'Várias fotos que aparecem dentro dos pixels do pattern (sem pixel novo), acompanhando a animação, e desbotam para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null];
+    pb.append(grupo('Fotos',[...KF,...KR,...KG], onde, h('div',{class:'addt'},`${ic('camera')}Fotos da feira`), feira, ...ctl));
   }
-
-  if(UI.tab==='foto') pb.append(
-    grupo('Fotos nas colunas',['galeria','galDens','galLarg','galAlt','galFade','galTrat','galSeed'],
-      linha('ligar',seg('galeria',[[false,'Off'],[true,'On']])),
-      P.galeria ? zonaGaleria() : null,
-      P.galeria && GALERIA.length ? slider('galDens','quantidade',.05,1,.01,{unit:'%',mult:100}) : null,
-      P.galeria && GALERIA.length ? slider('galLarg','largura (0 = auto)',0,12,1,{unit:' cél.'}) : null,
-      P.galeria && GALERIA.length ? slider('galAlt','altura dos trechos',.4,3,.01,{unit:'×',dec:2}) : null,
-      P.galeria && GALERIA.length ? slider('galFade','desbotar',0,1,.01,{unit:'%',mult:100}) : null,
-      P.galeria && GALERIA.length ? linha('tom',seg('galTrat',[['cor',GS('linear-gradient(90deg,#C4643A,#E3C24C,#5F803B,#4C7DB0)'),'Cor'],['pb',GS('linear-gradient(90deg,#000,#fff)'),'P&B'],['verde',GS('linear-gradient(90deg,#1E3320,#C9CE9C)'),'Verde'],['lavanda',GS('linear-gradient(90deg,#1E3320,#CDB4E8)'),'Lavanda']])) : null,
-      P.galeria && GALERIA.length ? (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('shuffle')}Reposicionar`);
-        b.onclick=()=>{memo();P.galSeed=(P.galSeed||0)+1;sync();draw()}; return b})() : null,
-      P.galeria ? h('div',{class:'svvazio'},'Várias fotos que aparecem dentro dos pixels do pattern (sem pixel novo), acompanhando a animação, e desbotam para a cor do fundo. Desviam do título, do logo e dos textos. Soltar 2 ou mais fotos direto na peça também manda para cá.') : null),
-  );
 
   if(UI.tab==='camadas') pb.append(
     grupo('Camadas',['desvia','folga','ocultos'], painelCamadas(),
@@ -1030,30 +1098,11 @@ function buildParams(){
       h('div',{class:'svvazio'},'Arraste para reordenar; Shift soma camadas à seleção, aqui ou na peça. A miniatura troca cor, foto ou logo ali mesmo. O quadrado tracejado faz o pattern abrir espaço em volta da camada, com a folga acima.')),
   );
 
-  if(UI.tab==='texto') pb.append(
-    grupo('Conteúdo',['mostrarTexto','titulo','sub','subEstilo','tamSelo'],
-      linha('texto na peça',seg('mostrarTexto',[[false,'Off'],[true,'On']])),
-      P.mostrarTexto ? texto('titulo','Título — Enter quebra a linha',2) : null,
-      P.mostrarTexto ? texto('sub','Data · local (separe com ·; no local, antes da | sai em negrito)') : null,
-      P.mostrarTexto && P.sub ? linha('data e local',seg('subEstilo',[['selos','Selos'],['linha','Linha']])) : null,
-      P.mostrarTexto && P.sub && (P.subEstilo||'selos')==='selos' ? slider('tamSelo','tamanho dos selos',.5,2,.01,{unit:'×',dec:2}) : null),
-    P.mostrarTexto ? grupo('Estilo',['estilo','bloco','pesoTitulo','tamTitulo','margem'],
-      linha('título',seg('estilo',[['blocos','Em blocos'],['livre','Livre']])),
-      P.estilo==='blocos' ? amostras('bloco','cor do bloco',[['floresta','Verde Floresta'],['mata','Verde Mata'],['oliva','Verde Oliva'],['pistache','Pistache'],['lavanda','Lavanda'],['areia','Areia']]) : null,
-      slider('pesoTitulo','peso',300,800,10),
-      slider('tamTitulo','tamanho máx.',.03,.3,.005,{unit:'%',mult:100,dec:1}),
-      slider('margem','margem',.02,.15,.005,{unit:'%',mult:100,dec:1})) : null,
-    grupo('Textos livres',[],...(P.extras||[]).map((x,i)=>{
-      const r=h('div',{class:'xl'}), t=h('input',{class:'tx',value:x.t.replace(/\n/g,' / '),'aria-label':`Texto livre ${i+1}`});
-      t.onfocus=memo; t.oninput=()=>{P.extras=P.extras.map((e,j)=>j===i?{...e,t:t.value.replace(/\s*\/\s*/g,'\n')}:e);draw()};
-      t.onkeydown=e=>e.stopPropagation();
-      const del=h('button',{type:'button','aria-label':'Apagar texto'},ic('minus'));
-      del.onclick=()=>{memo();P.extras=P.extras.filter((_,j)=>j!==i);selecionar(null);build();draw()};
-      r.append(t,del); return r}), (()=>{const b=h('button',{type:'button',class:'row',style:'justify-content:center;gap:6px;color:var(--pistache);font-weight:600'},`${ic('plus')}Texto livre`);
-      b.onclick=()=>{memo();P.extras=[...(P.extras||[]),{t:'Texto',x:.12,y:.45,fs:.06}];const id='x'+(P.extras.length-1);build();draw();requestAnimationFrame(()=>requestAnimationFrame(()=>selecionar(id)))};
-      return b})(), h('div',{class:'svvazio'},MOB?'Ou toque duas vezes na peça para escrever ali.':'Ou dê dois cliques na peça para escrever ali.')),
-    P.mostrarTexto ? grupo('Posição',['textoPos','mov'],
-      linha('no quadro',seg('textoPos',[['auto','Auto'],['topo',GLIFO.tTopo,'Topo'],['centro',GLIFO.tCentro,'Centro'],['base',GLIFO.tBase,'Base']]))) : null,
+  if(UI.tab==='texto' && P.mostrarTexto) pb.append(
+    grupo('Posição',['textoPos','mov','margem'],
+      linha('no quadro',seg('textoPos',[['auto','Auto'],['topo',GLIFO.tTopo,'Topo'],['centro',GLIFO.tCentro,'Centro'],['base',GLIFO.tBase,'Base']])),
+      slider('margem','margem',.02,.15,.005,{unit:'%',mult:100,dec:1}),
+      h('div',{class:'svvazio'},'O texto e o estilo de cada camada (título, data e local, textos livres) ficam na própria camada: clique nela na aba Camadas.')),
   );
 
   if(UI.tab==='logo'){
@@ -1081,7 +1130,7 @@ function buildParams(){
 /* deck no estilo Blender: cada grupo vira uma aba, com ícone fixo na borda esquerda */
 const ICONE_GRUPO={'Gerador':'layout-grid','Hastes':'columns-3','Silhueta':'mountain','Grade':'grid-3x3','Blocos':'boxes','Célula':'square','Árvore':'tree-pine','Copa':'trees',
   'Tempo':'timer','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
-  'Camadas':'layers','Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
+  'Camadas':'layers','Fotos':'image','Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
 const SECOES={camadas:'Camadas',fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
 function abasBlender(A,pb,modes,montar){
   const aba0=UI.tab, ger=grupo('Gerador',[],modes); ger.querySelector('.rs')?.remove();

@@ -151,12 +151,12 @@ function geom(P){
    Cada elemento vira um grupo arrastável: <g data-el="id">.
    P.mov[id] = [dx,dy] em frações do menor lado; P.extras = [{t,x,y,fs}] com x,y em frações da área útil. */
 function layout(P,G,snapX,snapY){
-  const {box,s} = G, m = s*P.margem, out = {grupos:[],reserva:[]}, pesoT = P.pesoTitulo||600; // Funnel Sans variável: 300 a 800
+  const {box,s} = G, m = s*P.margem, out = {grupos:[],reserva:[]}, pesoT = P.pesoTitulo||600, pesoTit = pesoT; // Funnel Sans variável: 300 a 800
   const mov = id => { const d=(P.mov||{})[id]||[0,0]; return [d[0]*s, d[1]*s]; };
   const fill = C[P.bloco]||C.floresta, txtBloco = escuro(fill)?C.areia:C.mata;
   const fundo = P.modo==='mosaico'?FUNDOS[P.fundoM]:FUNDOS[P.fundo];
   const txtLivre = escuro(fundo)?C.areia:C.floresta;
-  const blocos = P.estilo==='blocos';
+  const blocos = P.estilo==='blocos', blocosT = blocos, fillT = fill;
   const oc = P.ocultos||{};
   const grupo = (id,items,rects) => {
     const [dx,dy] = mov(id);
@@ -228,7 +228,8 @@ function layout(P,G,snapX,snapY){
       [{x:bx,y:by,w:bw,h:bh,opaco:comBase}]);
   }
   // bloco de linhas (título e textos livres usam a mesma gramática)
-  const linhasEmBloco = (linhas,x0,y0,fs,degrau) => {
+  const linhasEmBloco = (linhas,x0,y0,fs,degrau,o={}) => { // o = estilo próprio da camada (texto livre): {blocos, peso, fill}
+    const blocos = o.blocos ?? blocosT, pesoT = o.peso || pesoTit, fill = o.fill || fillT, txtBloco = escuro(fill)?C.areia:C.mata;
     const pad = blocos ? fs*.32 : 0, lh = blocos ? fs*1.22 : fs*1.02;
     const rowH = snapY ? Math.ceil(lh/snapY)*snapY : lh;
     const items=[], rects=[]; let y=y0;
@@ -293,7 +294,8 @@ function layout(P,G,snapX,snapY){
   // textos livres (duplo clique na peça)
   (P.extras||[]).forEach((e,i)=>{
     const linhas = quebra(e.t); if(!linhas.length) return;
-    const fs = s*(e.fs||.05), X = linhasEmBloco(linhas, box.x+e.x*box.w, box.y+e.y*box.h, fs, false);
+    const fs = s*(e.fs||.05), X = linhasEmBloco(linhas, box.x+e.x*box.w, box.y+e.y*box.h, fs, false,
+      {blocos: e.estilo ? e.estilo==='blocos' : undefined, peso: e.peso, fill: C[e.bloco]});
     grupo('x'+i, X.items, X.rects);
   });
   return out;
