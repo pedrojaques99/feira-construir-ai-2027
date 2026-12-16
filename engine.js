@@ -62,7 +62,7 @@ const DEFAULT = {
   // layout
   titulo:'Feira Construir Aí\n2027', sub:'14 a 17 de setembro de 2027 · Expocentro | Baln. Camboriú', subEstilo:'selos', tamSelo:1, ceu:.7, mostrarTexto:true, pesoTitulo:600, mov:{}, extras:[],
   estilo:'blocos', bloco:'floresta', textoPos:'auto', tamTitulo:.11, margem:.06,
-  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto', logoBase:'nenhuma',
+  logo:'logo-vertical', logoPos:'tl', tamLogo:.12, logoCor:'auto', logoBase:'nenhuma', logoAcab:'chapada', logoQuad:20, logoVar:.35,
   // export
   giroCel:.5, ritmoCel:.7, padraoCel:'cubo', letrasOn:false,
   vento:.5,
@@ -147,6 +147,50 @@ function geom(P){
   return {W:f.w+2*b, H:f.h+2*b, u:f.u, box:{x:b,y:b,w:f.w,h:f.h}, s:Math.min(f.w,f.h), b};
 }
 
+/* ───────── Logo quadriculado: o desenho vira quadrados na grade do gerador ─────────
+   O quadrado é uma subdivisão inteira da célula (1/2, 1/3...), então as bordas caem nas linhas da grade,
+   mesmo com o logo arrastado. P.logoQuad = quadrados na altura do logo (aproximado, para casar com a grade);
+   P.logoVar = quanto o tom varia de um quadrado para outro. Cada quadrado leva a cor que mais cobre (palavra A ou símbolo B). */
+const LOGO_PATHS = {}, LOGO_PIX = new Map();
+function logoPaths(k){
+  if(!LOGO_PATHS[k]) LOGO_PATHS[k] = [...LOGOS[k].inner.matchAll(/<path\b[^>]*>/g)].map(([t])=>({
+    p:new Path2D(t.match(/\sd="([^"]+)"/)[1]), regra:/fill-rule="evenodd"/.test(t)?'evenodd':'nonzero', cor:/\{\{A\}\}/.test(t)?'A':'B'}));
+  return LOGO_PATHS[k];
+}
+function logoPixel(P,L,x,y,lw,lh,par,[dx,dy],snapX,snapY){
+  const n = Math.max(4, P.logoQuad||20);
+  let qx = lh/n, qy = qx, ox = x+dx, oy = y+dy;                       // sem grade: a malha começa no canto do logo
+  if(snapX){ const sy = snapY||snapX, k = Math.max(1, Math.round(sy/qx)); qy = sy/k; qx = snapX/Math.max(1, Math.round(snapX/qy)); ox = 0; oy = 0; }
+  const i0 = Math.floor((x+dx-ox)/qx), j0 = Math.floor((y+dy-oy)/qy), i1 = Math.ceil((x+dx+lw-ox)/qx), j1 = Math.ceil((y+dy+lh-oy)/qy);
+  const cols = i1-i0, rows = j1-j0, S = 6;                            // S×S amostras por quadrado
+  const chave = [P.logo,cols,rows,f2(qx),f2(qy),f2((x+dx-ox)/qx-i0),f2((y+dy-oy)/qy-j0),f2(lw)].join('|');
+  let cob = LOGO_PIX.get(chave);
+  if(!cob){
+    const cv = document.createElement('canvas'); cv.width = cols*S; cv.height = rows*S;
+    const g = cv.getContext('2d',{willReadFrequently:true}), e = lw/L.w;
+    g.setTransform(e*S/qx, 0, 0, e*S/qy, (x+dx-ox-i0*qx)*S/qx, (y+dy-oy-j0*qy)*S/qy);
+    g.globalCompositeOperation = 'lighter';
+    logoPaths(P.logo).forEach(({p,regra,cor})=>{ g.fillStyle = cor==='A' ? '#f00' : '#0f0'; g.fill(p,regra) });
+    const d = g.getImageData(0,0,cv.width,cv.height).data, W = cv.width;
+    cob = new Float32Array(cols*rows*2);
+    for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){ let a=0,b=0;
+      for(let v=0;v<S;v++) for(let u=0;u<S;u++){ const o=((j*S+v)*W+i*S+u)*4; a+=d[o]; b+=d[o+1] }
+      cob[(j*cols+i)*2] = a/(255*S*S); cob[(j*cols+i)*2+1] = b/(255*S*S); }
+    if(LOGO_PIX.size>60) LOGO_PIX.delete(LOGO_PIX.keys().next().value);
+    LOGO_PIX.set(chave,cob);
+  }
+  const vr = P.logoVar??.35, fg = qx*.02, out = [];
+  for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){
+    const a = cob[(j*cols+i)*2], b = cob[(j*cols+i)*2+1];
+    if(Math.min(1,a+b) < .5) continue;
+    let cor = a>=b ? par[0] : par[1];
+    if(vr>0){ const h = rng((P.seed*2246822519) ^ (i*3266489917) ^ (j*668265263))(); // tom estável preso ao desenho
+      cor = escuro(cor) ? mix(cor,'#FFFFFF',h*vr*.28) : mix(cor,C.mata,h*vr*.22); }
+    out.push(`<rect x="${f2(ox+(i0+i)*qx-dx-fg)}" y="${f2(oy+(j0+j)*qy-dy-fg)}" width="${f2(qx+fg*2)}" height="${f2(qy+fg*2)}" fill="${cor}"/>`);
+  }
+  return `<g class="logo-quad">${out.join('')}</g>`;
+}
+
 /* ───────── Layout (título, sub, logo, textos livres) ─────────
    Cada elemento vira um grupo arrastável: <g data-el="id">.
    P.mov[id] = [dx,dy] em frações do menor lado; P.extras = [{t,x,y,fs}] com x,y em frações da área útil. */
@@ -224,7 +268,10 @@ function layout(P,G,snapX,snapY){
     }
     const sob = comBase ? fill : fundo;
     const par = LOGO_CORES[P.logoCor] || (escuro(sob) ? [C.areia,C.pistache] : [C.floresta,C.oliva]);
-    grupo('logo',[base+`<svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg>`],
+    const desenho = P.logoAcab==='quadriculada'
+      ? logoPixel(P,L,x,y,lw,lh,par,mov('logo'),snapX,snapY)
+      : `<svg x="${f2(x)}" y="${f2(y)}" width="${f2(lw)}" height="${f2(lh)}" viewBox="${L.vb}">${L.inner.replaceAll('{{A}}',par[0]).replaceAll('{{B}}',par[1])}</svg>`;
+    grupo('logo',[base+desenho],
       [{x:bx,y:by,w:bw,h:bh,opaco:comBase}]);
   }
   // bloco de linhas (título e textos livres usam a mesma gramática)

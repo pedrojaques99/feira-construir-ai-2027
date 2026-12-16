@@ -671,7 +671,7 @@ const ic = n => `<i data-lucide="${n}"></i>`;
 function icons(){ window.lucide?.createIcons({attrs:{class:'i'}}); }
 
 /* ───────── estado ───────── */
-const ESTRUTURAL = new Set(['fundoFoto','frame','frameEstilo','galeria','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','fotoArea','formato','cu']);
+const ESTRUTURAL = new Set(['fundoFoto','frame','frameEstilo','galeria','arvPos','animCopa','celForma','letrasOn','modo','mostrarTexto','estilo','logo','logoAcab','fotoArea','formato','cu']);
 /* histórico (desfazer/refazer) */
 const HIST={pilha:[],futuro:[]};
 function memo(){const snap=JSON.stringify(P);if(HIST.pilha.at(-1)!==snap){HIST.pilha.push(snap);if(HIST.pilha.length>80)HIST.pilha.shift();HIST.futuro.length=0}pintaHist()}
@@ -691,7 +691,7 @@ const ALEA={
   fundoM:['areia','areia','areia','salvia','pistache','mata','floresta'],
   estilo:['blocos','blocos','livre'], bloco:['floresta','floresta','mata','oliva','lavanda'],
   textoPos:['auto','auto','auto','topo','base','centro'], tamTitulo:[.08,.16], margem:[.04,.09],
-  logo:['logo-vertical','logo-vertical','logo-horizontal','icone'], logoPos:['tl','tr','bl','br','tl','tr'], tamLogo:[.08,.18],
+  logo:['logo-vertical','logo-vertical','logo-horizontal','icone'], logoPos:['tl','tr','bl','br','tl','tr'], tamLogo:[.08,.18], logoAcab:['chapada','chapada','quadriculada'], logoQuad:[14,28,1],
 };
 function sorteia(keys){
   const r=Math.random;
@@ -707,7 +707,7 @@ const CHAVES_MODO={brotos:['orient','niveis','colunas','desloc','degrau','ritmo'
   hibrido:['celulas','altMin','altMax','ritmo','fundo','par','brilho','esporos','alcance','letras','giroCel','ritmoCel','padraoCel'],
   copa:['arvTam','celTam','celForma','celComp','celVao','arvores','abertura','galhos','aneis','folhagem','esporos','alcance','animCopa','fundo','par','brilho'],
   abertura:['celulas','balancoAb','faixaAb','tamLogoAb','fundo','tonsAb','entradaAb','segAb','faixaY','formaAb','soltosAb']};
-function aleatorio(){memo();sorteia([...CHAVES_MODO[P.modo],'estilo','bloco','textoPos','tamTitulo','margem','logoPos','tamLogo']);
+function aleatorio(){memo();sorteia([...CHAVES_MODO[P.modo],'estilo','bloco','textoPos','tamTitulo','margem','logoPos','tamLogo','logoAcab','logoQuad']);
   P.mov={};P.seed=Math.floor(Math.random()*1e6);build();draw()}
 
 function set(k,v){
@@ -1120,6 +1120,9 @@ function buildParams(){
       const cores=miniaturas('logoCor',pares,'');
       cores.querySelectorAll('.th').forEach(b=>{b.style.padding='3px'; if(b._v==='auto'){b.insertAdjacentHTML('beforeend','<small style="position:absolute;font-size:9px;font-weight:700;color:var(--muted);transform:translateY(19px)">AUTO</small>');b.style.position='relative'}});
       pb.append(grupo('Lugar',['logoPos','tamLogo'],pos), grupo('Base',['logoBase'],seg('logoBase',[['auto','Auto'],['bloco','Bloco'],['nenhuma','Sem']])), grupo('Cores',['logoCor'],cores));
+      const acab=[seg('logoAcab',[['chapada','Chapada'],['quadriculada','Quadriculada']])];
+      if(P.logoAcab==='quadriculada') acab.push(slider('logoQuad','quadrados na altura',6,40,1,{dec:0}), slider('logoVar','variação de tom',0,1,.01,{unit:'%',mult:100,dec:0}));
+      pb.append(grupo('Acabamento',['logoAcab','logoQuad','logoVar'],...acab));
     }
   }
   };
@@ -1130,7 +1133,7 @@ function buildParams(){
 /* deck no estilo Blender: cada grupo vira uma aba, com ícone fixo na borda esquerda */
 const ICONE_GRUPO={'Gerador':'layout-grid','Hastes':'columns-3','Silhueta':'mountain','Grade':'grid-3x3','Blocos':'boxes','Célula':'square','Árvore':'tree-pine','Copa':'trees',
   'Tempo':'timer','Folhas':'leaf','Animação':'play','Movimento':'wind','Letras':'case-sensitive','Cor':'palette','Cor e foto':'palette','Faixa e logo':'rectangle-horizontal',
-  'Camadas':'layers','Fotos':'image','Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Cores':'swatch-book'};
+  'Camadas':'layers','Fotos':'image','Foto de fundo':'image','Frame com foto':'frame','Fotos nas colunas':'images','Conteúdo':'type','Estilo':'baseline','Textos livres':'text-cursor-input','Posição':'move','Versão':'badge','Lugar':'crosshair','Acabamento':'grid-3x3','Cores':'swatch-book'};
 const SECOES={camadas:'Camadas',fundo:'Fundo',foto:'Foto',texto:'Texto',logo:'Logo'};
 function abasBlender(A,pb,modes,montar){
   const aba0=UI.tab, ger=grupo('Gerador',[],modes); ger.querySelector('.rs')?.remove();
@@ -1467,7 +1470,7 @@ $('#sel').addEventListener('pointerup',()=>{ if(RZ){RZ=null;build();draw()} });
 /* ───────── salvos: estilos e layouts (pasta salvos/ via servidor.py; senão, este navegador) ───────── */
 const SALVOS={lista:[],remoto:false,nomeando:null};
 const CHAVES_ESTILO=['modo','orient','colunas','desloc','degrau','altMin','altMax','niveis','ritmo','jitter','vel','fundo','par','brilho','lavanda',
-  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','logoBase','tamLogo','seed',
+  'fundoM','celulas','densidade','borda','letras','lavandaM','esporos','alcance','estilo','bloco','pesoTitulo','tamTitulo','margem','logo','logoCor','logoBase','logoAcab','logoQuad','logoVar','tamLogo','seed',
   'giroCel','ritmoCel','padraoCel','letrasOn','vento','arvores','abertura','galhos','aneis','folhagem','animCopa','arvTam','celTam','arvPos','arvX','arvY','celForma','celComp','celVao','tonsAb','faixaAb','balancoAb','tamLogoAb','velAb','entradaAb','segAb','faixaY','formaAb','soltosAb','quadroAb'];
 async function carregaSalvos(){
   try{const r=await fetch('api/salvos',{cache:'no-store'});if(!r.ok)throw 0;SALVOS.lista=await r.json();SALVOS.remoto=true}
